@@ -75,6 +75,9 @@ const { title } = Astro.props;
 			font-size: var(--normal_text_size_mobile);
 		}
 	}
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+	}
 	*{
 		margin: 0;
 		padding: 0;
@@ -100,3 +103,4 @@ const { title } = Astro.props;
 			monospace;
 	}
 </style>
+

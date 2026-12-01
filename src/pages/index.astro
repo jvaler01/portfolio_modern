@@ -20,9 +20,8 @@ import StarsInBackground from '../components/StarsInBackground.astro';
 			<div class="loader_home none" id="containerLoader" transition:name="back_button">
 				<Loader id='indexLoader' show={false}></Loader>
 			</div>
-			<a href="/home" id="test" style="display: none;"> test </a>
-		</div>
-	</main>
+</div>
+</main>
 	<StarsInBackground></StarsInBackground>
 </Layout>
 <style>
@@ -87,16 +86,15 @@ import StarsInBackground from '../components/StarsInBackground.astro';
 <script>
 	document.addEventListener('astro:page-load', () => {
 		const button = document.getElementById('home');
-		button!.addEventListener('click', () => {
-			button!.style.display = "none";
-			document.getElementById('indexLoader')!.style.display = "block";
+		button?.addEventListener('click', () => {
+			button.style.display = 'none';
+			document.getElementById('indexLoader')!.style.display = 'block';
 			document.getElementById('containerLoader')!.classList.toggle('none');
-			/* setTimeout(() => {
-    			document.getElementById('containerLoader')!.classList.toggle('hide');
-			}, 3000); */
 			setTimeout(() => {
-				document.getElementById('test')?.click();
-			}, 4150);
+				window.location.href = '/home';
+			}, 1500);
 		});
-  	}, { once: false });
+	}, { once: false });
 </script>
+
+
