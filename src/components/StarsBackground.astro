@@ -1,4 +1,4 @@
-<div class="stars">
+<div class="stars" aria-hidden="true">
   <span></span>
   <span></span>
   <span></span>
@@ -9,13 +9,17 @@
   <span></span>
 </div>
 <style>
-  .stars > * {
+  .stars {
     position: fixed;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 100%;
+    inset: 0;
     z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .stars > * {
+    position: absolute;
+    inset: 0;
     background-size: 200px 200px;
     background-image: radial-gradient(
     3px 3px at 40px 60px,

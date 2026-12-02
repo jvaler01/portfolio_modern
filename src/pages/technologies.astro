@@ -2,208 +2,96 @@
 import Layout from '../layouts/Layout.astro';
 import Button from '../components/Button.astro';
 import StarsBackground from '../components/StarsBackground.astro';
-import AnimatedCard from '../components/AnimatedCard.astro';
+
+const groups = [
+	{
+		title: 'Lenguajes y maquetación',
+		icon: 'languages_light.png',
+		items: ['HTML5', 'CSS3', 'JavaScript', 'TypeScript', 'Java', 'Go', 'PHP', 'Dart', 'Python', 'Bash', 'SQL'],
+	},
+	{
+		title: 'Frameworks y bases de datos',
+		icon: 'framework_light.png',
+		items: ['Angular', 'Vue', 'Astro', 'React', 'GinGonic', 'Springboot', 'PostgreSQL', 'MongoDB'],
+	},
+	{
+		title: 'Herramientas',
+		icon: 'tools_light.png',
+		items: ['Docker', 'Git', 'Jira', 'Trello', 'Confluence', 'Google docs', 'Apache'],
+	},
+];
 ---
-<Layout title="Jorge Valero portfolio | Technologies" >
-    <section class="technologies">
-        <h1>Tecnologías</h1>
-        <div class="wrapper">
-            <div class="item">
-                <div class="">
-                    <AnimatedCard>
-                        <div slot="img" class="animated_card_img">
-                            <img src="/images/logos/languages_light.png" alt="">
-                        </div>
-                        <div slot="content" class="animated_card_content">
-                            <h3>
-                                Lenguajes y maquetación
-                            </h3>
-                            <ul>
-                                <li>
-                                    HTML5
-                                </li>
-                                <li>
-                                    CSS3
-                                </li>
-                                <li>
-                                    JavaScript
-                                </li>
-                                <li>
-                                    TypeScript
-                                </li>
-                                <li>
-                                    Java
-                                </li>
-                                <li>
-                                    Go
-                                </li>
-                                <li>
-                                    PHP
-                                </li>
-                                <li>
-                                    Dart
-                                </li>
-                                <li>
-                                    Python
-                                </li>
-                                <li>
-                                    Bash
-                                </li>
-                                <li>
-                                    SQL
-                                </li>
-                            </ul>
-                        </div>
-                    </AnimatedCard>
-                </div>
-            </div>
-            <div class="item">
-                <div class="">
-                    <AnimatedCard>
-                        <div slot="img" class="animated_card_img">
-                            <img src="/images/logos/framework_light.png" alt="">
-                        </div>
-                        <div slot="content" class="animated_card_content">
-                            <h3>
-                                Frameworks y bases de datos
-                            </h3>
-                            <ul>
-                                <li>
-                                    Angular
-                                </li>
-                                <li>
-                                    Vue
-                                </li>
-                                <li>
-                                    Astro
-                                </li>
-                                <li>
-                                    React
-                                </li>
-                                <li>
-                                    GinGonic
-                                </li>
-                                <li>
-                                    Springboot
-                                </li>
-                                <li>
-                                    PostgreSQL
-                                </li>
-                                <li>
-                                    MongoDB
-                                </li>
-                            </ul>
-                        </div>
-                    </AnimatedCard>
-                </div>
-            </div>
-            <div class="item">
-                <div class="">
-                    <AnimatedCard>
-                        <div slot="img" class="animated_card_img">
-                            <img src="/images/logos/tools_light.png" alt="">
-                        </div>
-                        <div slot="content" class="animated_card_content">
-                            <h3>
-                                Herramientas
-                            </h3>
-                            <ul>
-                                <li>
-                                    Docker
-                                </li>
-                                <li>
-                                    Git
-                                </li>
-                                <li>
-                                    Jira
-                                </li>
-                                <li>
-                                    Trello
-                                </li>
-                                <li>
-                                    Confluence
-                                </li>
-                                <li>
-                                    Google docs
-                                </li>
-                                <li>
-                                    Apache
-                                </li>
-                            </ul>
-                        </div>
-                    </AnimatedCard>
-                </div>
-            </div>
-        </div>
-        <div class="back_button" transition:name="back_button">
-          <Button text='Atrás' href='/home'></Button>
-        </div>
-    </section>
-    <StarsBackground></StarsBackground>
+
+<Layout title="Jorge Valero portfolio | Technologies">
+	<main class="technologies">
+		<header class="page-header">
+			<h1>Tecnologías</h1>
+			<div transition:name="back_button">
+				<Button text="Atrás" href="/home" />
+			</div>
+		</header>
+		<div class="groups">
+			{groups.map(({ title, icon, items }) => (
+				<section class="group">
+					<header class="group-header">
+						<img src={`/images/logos/${icon}`} alt="" width="32" height="32" />
+						<h2>{title}</h2>
+					</header>
+					<ul>
+						{items.map((item) => <li>{item}</li>)}
+					</ul>
+				</section>
+			))}
+		</div>
+	</main>
+	<StarsBackground />
 </Layout>
+
 <style>
-  .technologies {
-    color: var(--primary_text);
-    padding: 100px;
-    height: 100%;
-    width: 100%;
-    max-width: 1440px;
-    margin: 0 auto;
-  }
-  .wrapper {
-    margin-top: 25px;
-    height: 100%;
-    /* display: grid;
-    grid-template-columns: 1fr 1fr; */
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
-    flex-direction: row;
-    gap: 25px;
-  }
-  .item {
-    color: #fff;
-    display: grid;
-    place-items: center;
-  }
-  .animated_card_img img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 80px;
-    transition: 0.7s;
-    color: #fff;
-    max-width: 125px;
-  }
-  .animated_card_content h3 {
-    margin: 0 0 10px 0;
-    padding: 0;
-    color: #fff;
-    font-size: 24px;
-    text-align: center;
-    color: #414141;
-  }
-  .animated_card_content ul {
-     list-style:none;
-     -webkit-user-select: none; /* Safari */
-     -ms-user-select: none; /* IE 10 and IE 11 */
-     user-select: none; /* Standard syntax */
-   }
-   .back_button {
-     position: fixed;
-     right: 15px;
-     bottom: 15px;
-     z-index: 2;
-   }
-    @media only screen and (max-width: 900px) {
-        .technologies{
-            padding: 80px 50px;
-        }
-        .back_button {
-            position: fixed;
-            right: 15px;
-            top: 15px;
-        }
-    }
+	.technologies {
+		max-width: 90rem;
+		margin-inline: auto;
+		padding: clamp(1.25rem, 5vw, 6rem);
+		color: var(--primary_text);
+	}
+
+	.page-header,
+	.group-header {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.page-header {
+		justify-content: space-between;
+		margin-block-end: 2rem;
+	}
+
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: 1.5rem;
+	}
+
+	.group {
+		min-width: 0;
+		background: var(--background);
+		border-block-start: 1px solid var(--border);
+		padding: 1rem;
+		color: var(--text);
+	}
+
+	h2 {
+		color: var(--title_text);
+		font-size: clamp(1.125rem, 2vw, 1.5rem);
+		overflow-wrap: anywhere;
+	}
+
+	ul {
+		display: grid;
+		gap: 0.25rem;
+		margin-block-start: 0.75rem;
+		padding-inline-start: 1.25rem;
+	}
 </style>
