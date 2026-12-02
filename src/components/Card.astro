@@ -2,11 +2,10 @@
 interface Props {
 	title?: string;
 	body: string;
-	footer?: string;
 	full_height?: boolean;
 }
 
-const { title, body, footer, full_height } = Astro.props;
+const { title, body, full_height } = Astro.props;
 ---
 
 <div class={`card simple ${full_height ? 'full_height' : ''}`}>
