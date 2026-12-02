@@ -1,182 +1,112 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/Button.astro';
 import StarsBackground from '../components/StarsBackground.astro';
 ---
-<Layout title="Jorge Valero portfolio | Home" >
-	<main>
-        <section class="container">
-            <div class="sections about">
-                <a href="/about" transition:animate="fade">
-                    Sobre mí
-                </a>
-            </div>
-            <div class="sections experience">
-                <a href="/experience">
-                    Experiencia
-                </a>
-            </div>
-            <div class="sections abilities">
-                <a href="/technologies">
-                    Tecnologías
-                </a>
-            </div>
-            <div class="sections projects">
-                <!-- <a href="/">
-                    Proyectos
-                </a> -->
-                <a href="/" transition:name="back_button">
-                    Salir
-                </a>
-            </div>
-            <div class="circle">
-                <div class="column"><h2 class="">Jorge Valero Martín</h2></div>
-                <div class="column col_img">
-                    <div class="img">
-                        <a href="/about"><img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="" transition:name="profile_img"></a>
-                    </div>
-                </div>
-                <div class="column"><h2>Front-End Developer</h2></div>
-            </div>
-            <!-- <div class="back_button" transition:name="back_button">
-                <Button text='Salir' href='/'></Button>
-            </div> -->
-        </section>
-    </main>
-    <StarsBackground></StarsBackground>
+
+<Layout title="Jorge Valero portfolio | Home">
+	<main class="home">
+		<div class="circle">
+			<h1>Jorge Valero Martín</h1>
+			<a class="profile" href="/about" aria-label="Sobre mí">
+				<img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="" width="200" height="200" transition:name="profile_img" />
+			</a>
+			<p>Front-End Developer</p>
+		</div>
+		<nav class="menu" aria-label="Principal">
+			<a href="/about" transition:animate="fade">Sobre mí</a>
+			<a href="/experience">Experiencia</a>
+			<a href="/technologies">Tecnologías</a>
+			<a href="/" transition:name="back_button">Salir</a>
+		</nav>
+	</main>
+	<StarsBackground />
 </Layout>
+
 <style>
-    .container {
-        color: var(--primary_text);
-        width: 100%;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
-        height: 100vh;
-        margin: 0;
-        /* gap: 0px 400px; */
-    }
-	.img{
-		border-radius: 25%;
-        cursor: pointer;
+	.home {
+		display: grid;
+		grid-template-areas: "menu";
+		min-height: 100svh;
+		color: var(--primary_text);
 	}
-	.img img{
-        border: 2px solid var(--border);
+
+	.menu {
+		grid-area: menu;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(2, minmax(5rem, 1fr));
+	}
+
+	.menu a {
+		display: grid;
+		place-items: center;
+		padding: 1rem 0.5rem;
+		font-size: clamp(1.125rem, 2.2vw, 1.6rem);
+		color: inherit;
+		text-align: center;
+		text-decoration: none;
+	}
+
+	.menu a:nth-child(-n + 2) {
+		border-bottom: 1px solid var(--border);
+	}
+
+	.menu a:is(:hover, :focus-visible) {
+		background: var(--background);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+		outline-offset: -4px;
+	}
+
+	.circle {
+		grid-area: menu;
+		place-self: center;
+		z-index: 1;
+		width: min(42vw, 64svh, 42rem);
+		aspect-ratio: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 1rem;
+		padding: 1.5rem;
+		text-align: center;
+		border: 2px solid var(--border);
 		border-radius: 50%;
-		max-width: 200px;
+		background: var(--background);
+		box-shadow: inset 0 0 100px var(--circle_shadow);
+		pointer-events: none;
 	}
-    .sections{
-        /* display: flex;
-        align-items: center;
-        justify-content: space-around; */
-    }
-    .sections:hover {
-        cursor: pointer;
-    }
-    .sections a{
-        text-decoration: none;
-        font-size: 1.6rem;
-        color: var(--primary_text);
-        display: grid;
-        width: 100%;
-        height: 100%;
-        align-items: center;
-        justify-content: space-around;
-    }
-    .sections:hover a{
-        font-size: 1.8rem;
-        font-weight: bold;
-    }
-    .about{
-        border-bottom: 2px solid var(--border);
-    }
-    .experience{
-        border-bottom: 2px solid var(--border);
-    }
-    .about:hover {
-        /* background: linear-gradient(to left top, #c7c7c7, #959597, #66676a, #3a3b40, #13151a); */
-        background: linear-gradient(to left top, rgba(199, 199, 199, 0.5), rgb(149, 149, 151, 0.5), rgb(102, 103, 106, 0.5), rgb(58, 59, 64, 0.5), rgb(19, 21, 26, 0.5));
-    }
-    .experience:hover {
-       /* background: linear-gradient(to right top, #c7c7c7, #959597, #66676a, #3a3b40, #13151a); */
-        background: linear-gradient(to right top, rgba(199, 199, 199, 0.5), rgb(149, 149, 151, 0.5), rgb(102, 103, 106, 0.5), rgb(58, 59, 64, 0.5), rgb(19, 21, 26, 0.5));
-    }
-    .abilities:hover {
-        /* background: linear-gradient(to left bottom, #c7c7c7, #959597, #66676a, #3a3b40, #13151a); */
-        background: linear-gradient(to left bottom, rgba(199, 199, 199, 0.5), rgb(149, 149, 151, 0.5), rgb(102, 103, 106, 0.5), rgb(58, 59, 64, 0.5), rgb(19, 21, 26, 0.5));
-    }
-    .projects:hover {
-        /* background: linear-gradient(to right bottom, #c7c7c7, #959597, #66676a, #3a3b40, #13151a); */
-        background: linear-gradient(to right bottom, rgba(199, 199, 199, 0.5), rgb(149, 149, 151, 0.5), rgb(102, 103, 106, 0.5), rgb(58, 59, 64, 0.5), rgb(19, 21, 26, 0.5));
-    }
-    .circle {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 800px;
-        height: 800px;
-        border: 2px solid var(--border);
-        border-radius: 50%;
-        background-color: var(--background);
-        z-index: 1;
-        -webkit-box-shadow: inset 0px 0px 150px 50px var(--circle_shadow);
-        -moz-box-shadow: inset 0px 0px 150px 50px var(--circle_shadow);
-        box-shadow: inset 0px 0px 150px 50px var(--circle_shadow);
-        display: flex;
-        flex-direction: row;
-        flex-wrap: nowrap;
-        justify-content: space-evenly;
-        align-items: center;
-    }
-    .logout_btn {
-        position: absolute;
-        top: 70%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 2;
-    }
-    .column {
-        background-color: rgba(0, 0, 0, 0.0);
-        width: 100%;
-        display: grid;
-        align-items: center;
-        justify-content: space-around;
-    }
-    .col_img{
-        max-width: 200px;
-    }
-    .back_button {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 15px;
-        z-index: 2;
-    }
-    @media only screen and (max-width: 900px) {
-        .circle {
-            width: 300px;
-            height: 300px;
-            flex-direction: column;
-        }
-        .container {
-            gap: 0px;
-        }
-        .col_img{
-            display: none;
-        }
-    }
-    @media only screen and (min-width: 901px) and (max-width: 1400px) {
-        .circle {
-            width: 600px;
-            height: 600px;
-            flex-direction: column;
-        }
-    }
-    @media only screen and (min-width: 1401px) and (max-width: 1650px) {
-        .circle {
-            width: 750px;
-            height: 750px;
-        }
-    }
+
+	.circle h1 {
+		font-size: clamp(1.125rem, 2.4vw, 1.875rem);
+		line-height: 1.2;
+	}
+
+	.profile {
+		display: block;
+		width: clamp(5rem, 14vw, 12.5rem);
+		border-radius: 50%;
+		pointer-events: auto;
+	}
+
+	.profile img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: inherit;
+	}
+
+	@media (max-width: 900px), (max-height: 36rem) {
+		.home {
+			grid-template-areas: "profile" "menu";
+			grid-template-rows: auto 1fr;
+		}
+
+		.circle {
+			grid-area: profile;
+			width: min(16rem, calc(100% - 2rem));
+			margin: 1.5rem 0;
+		}
+	}
 </style>

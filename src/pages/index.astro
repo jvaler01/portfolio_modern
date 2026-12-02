@@ -1,100 +1,34 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Button from '../components/Button.astro';
-import Loader from '../components/Loader.astro';
 import StarsInBackground from '../components/StarsInBackground.astro';
-
-
 ---
 
 <Layout title="Jorge Valero portfolio">
-	<main>
-		<div class="container_home">
-			<div class="img">
-				<!-- <img src="https://placehold.co/200" alt="" transition:name="profile_img"> -->
-				<img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="" transition:name="profile_img">
-			</div>
-			<div class="button_home" id="home" transition:name="back_button">
-				<Button text='Entrar'></Button>
-			</div>
-			<div class="loader_home none" id="containerLoader" transition:name="back_button">
-				<Loader id='indexLoader' show={false}></Loader>
-			</div>
-</div>
-</main>
-	<StarsInBackground></StarsInBackground>
+	<main class="entry">
+		<img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="Jorge Valero Martín" width="200" height="200" transition:name="profile_img" />
+		<div transition:name="back_button">
+			<Button text="Entrar" href="/home" />
+		</div>
+	</main>
+	<StarsInBackground />
 </Layout>
+
 <style>
-	main {
-		margin: auto;
-		height: 100%;
-		min-height: 100vh;
-	}
-	.img{
-		border-radius: 25%;
-		z-index: 2;
-	}
-	.img img{
-		border-radius: 50%;
-		max-width: 200px;
-	}
-	h1 {
-		font-size: 3rem;
-		font-weight: 800;
-		margin: 0;
-	}
-	.text_gradient {
-		background-image: var(--accent-gradient);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-size: 400%;
-		background-position: 0%;
-	}
-	.container_home {
-		height: 100%;
-		min-height: 100vh;
+	.entry {
+		position: relative;
+		z-index: 1;
+		min-height: 100svh;
 		display: grid;
+		place-content: center;
 		justify-items: center;
-		align-content: center;
-		gap: 5%;
-		-webkit-transition: 1s ease-in-out;
-		-moz-transition: 1s ease-in-out;
-		-o-transition: 1s ease-in-out;
-		transition: 1s ease-in-out;
+		gap: 2rem;
+		padding: 1rem;
 	}
-	.loader_home{
-    height: 257px;
-		position: relative;
-		-webkit-transition: 1s ease-in-out;
-		-moz-transition: 1s ease-in-out;
-		-o-transition: 1s ease-in-out;
-		transition: 1s ease-in-out;
-	}
-	.none{
-		display: none;
-	}
-	.hide {
-		transition-delay: 0.5s;
-		transform: translateY(-100vh);
-	}
-	.button_home{
-    height: 257px;
-		position: relative;
-		z-index: 2;
+
+	img {
+		max-width: 100%;
+		height: auto;
+		border-radius: 50%;
 	}
 </style>
-<script>
-	document.addEventListener('astro:page-load', () => {
-		const button = document.getElementById('home');
-		button?.addEventListener('click', () => {
-			button.style.display = 'none';
-			document.getElementById('indexLoader')!.style.display = 'block';
-			document.getElementById('containerLoader')!.classList.toggle('none');
-			setTimeout(() => {
-				window.location.href = '/home';
-			}, 1500);
-		});
-	}, { once: false });
-</script>
-
-
