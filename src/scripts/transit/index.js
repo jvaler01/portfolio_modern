@@ -1,6 +1,7 @@
 import { isMotionPaused } from "../motion.ts";
 import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
-import { arrivalPoints, bridge, discardHandoff, isSceneEdge, route, saveDeparture, saveHandoff } from "./handoff.js";
+import { arrivalPoints, bridge, discardHandoff, route, saveHandoff } from "./handoff.js";
+import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
 
 const ENTER_MS = 440;
@@ -19,7 +20,7 @@ export function installTransit() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement, path = route(location.href);
   const still = () => isMotionPaused() || reduced.matches;
-  let frame = 0, deadline, draw, width, height, wrotePacket = false, departureTarget;
+  let frame = 0, deadline, draw, width, height, wrotePacket = false;
   let inkFree = [];
   function measureInkFree() {
     if (!root.dataset.transit) return;
@@ -33,6 +34,7 @@ export function installTransit() {
 
 
   function reset(keepPacket = false) {
+    traversal.cancel();
     if (wrotePacket && !keepPacket) discardHandoff();
     wrotePacket = false;
     cancelAnimationFrame(frame);
@@ -98,21 +100,9 @@ export function installTransit() {
     } else frame = requestAnimationFrame(tick);
   }
 
-  // Observe, never intercept, the browser's own Back/Forward operation.
-  window.navigation?.addEventListener("navigate", event => {
-    if (event.destination.sameDocument) return;
-    departureTarget = event.navigationType === "traverse" ? event.destination.url : false;
-    event.signal?.addEventListener("abort", () => { departureTarget = undefined; }, {once: true});
-  });
-  window.addEventListener("pagehide", () => {
-    try {
-      if (still() || departureTarget === false || (wrotePacket && !departureTarget) ||
-          (departureTarget && !isSceneEdge(location.href, departureTarget))) return;
-      const w = innerWidth, h = innerHeight;
-      const source = w > 0 && h > 0 && sampleScene(field, path, w, h);
-      if (source) saveDeparture(sessionStorage, location.href, departureTarget || null, source);
-    } catch { /* No readable art or storage: keep native restoration. */ }
-    finally { departureTarget = undefined; }
+  const traversal = bindHistory(window, {
+    still, arrive, crossing: () => wrotePacket,
+    snapshot: () => innerWidth > 0 && innerHeight > 0 && sampleScene(field, path, innerWidth, innerHeight),
   });
   const interrupt = bindNavigation(document, {
     still,
@@ -138,11 +128,16 @@ export function installTransit() {
   function arrive(points) {
     if (points && !still() && !document.hidden && size()) animate(points, null, "in");
   }
-  arrive(arrivalPoints());
+  function restore(persisted = false) {
+    const points = arrivalPoints(persisted);
+    if (points) arrive(points);
+    else traversal.retry(persisted ? "back_forward" : performance.getEntriesByType("navigation")[0]?.type);
+  }
+  restore();
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
     // BFCache restores the old module and its original navigation timing entry.
-    if (!document.hidden) arrive(arrivalPoints(true));
-    else frame = requestAnimationFrame(() => arrive(arrivalPoints(true)));
+    if (!document.hidden) restore(true);
+    else frame = requestAnimationFrame(() => restore(true));
   });
 }

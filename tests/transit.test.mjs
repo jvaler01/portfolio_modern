@@ -103,3 +103,58 @@ test("on narrow viewports every midpoint orbit sits above the section title and 
     expect(cy).toBeLessThanOrEqual(.27);
   }
 });
+
+function historyWindow(url, storage, withNavigation) {
+  let timer;
+  return Object.assign(new EventTarget(), {
+    location: {href: url}, sessionStorage: storage, document: {hidden: false},
+    navigation: withNavigation ? new EventTarget() : undefined,
+    setTimeout: fn => { timer = fn; return 1; }, clearTimeout: () => { timer = null; },
+    tick() { const fn = timer; timer = null; fn?.(); },
+  });
+}
+
+test("a BFCache destination can claim the source before pagehide; late pagehide cannot rewrite it", async () => {
+  const { bindHistory } = await import("../src/scripts/transit/history.js");
+  const { consumeDeparture } = await import("../src/scripts/transit/handoff.js");
+  const storage = fixture(), source = historyWindow(from, storage, true);
+  let samples = 0;
+  bindHistory(source, {still: () => false, crossing: () => false, snapshot() { samples++; return particles; }});
+  const go = () => {
+    const controller = new AbortController();
+    source.navigation.dispatchEvent(Object.assign(new Event("navigate"), {
+      navigationType:"traverse", destination:{url:to, sameDocument:false}, signal:controller.signal,
+    }));
+    return controller;
+  };
+  go();
+  expect(consumeDeparture(storage, to, "back_forward", from)).toEqual(particles);
+  source.dispatchEvent(new Event("pagehide"));
+  expect(consumeDeparture(storage, to, "back_forward", from)).toBeNull();
+  expect(samples).toBe(1);
+  go().abort();
+  expect(consumeDeparture(storage, to, "back_forward", from)).toBeNull();
+});
+
+test("legacy restoration checks only history after source pagehide and cancels on another trip or pause", async () => {
+  const { bindHistory } = await import("../src/scripts/transit/history.js");
+  const values = new Map(), storage = {
+    getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key),
+  };
+  const old = historyWindow(from, storage, false), next = historyWindow(to, storage, false);
+  let passes = 0, paused = false;
+  const options = {still: () => paused, crossing: () => false, snapshot: () => particles,
+    arrive: points => { expect(points).toEqual(particles); passes++; }};
+  bindHistory(old, options);
+  const target = bindHistory(next, options);
+  target.retry("back_forward");
+  saveHandoff(storage, from, to, particles);
+  old.dispatchEvent(new Event("pagehide"));
+  next.tick(); next.tick();
+  expect(passes).toBe(1);
+  expect(consumeHandoff(storage, from, to, "navigate")).toEqual(particles);
+  for (const type of ["reload", "navigate"]) { target.retry(type); old.dispatchEvent(new Event("pagehide")); next.tick(); }
+  target.retry("back_forward"); target.cancel(); next.tick();
+  target.retry("back_forward"); paused = true; next.tick();
+  expect(passes).toBe(1);
+});

@@ -30,15 +30,24 @@ export function bridge(points, leaf, w, h) {
 }
 function store(storage, slot, from, to, points, at) {
   try {
-    storage.setItem(slot, JSON.stringify({from, to, at, points}));
-    return true;
+    const raw = JSON.stringify({from, to, at, points});
+    storage.setItem(slot, raw);
+    return raw;
   } catch { return false; }
 }
 export function saveHandoff(storage, from, to, points, at = Date.now()) {
-  return store(storage, key, from, to, points, at);
+  return !!store(storage, key, from, to, points, at);
 }
 export function saveDeparture(storage, from, to, points, at = Date.now()) {
-  return store(storage, historyKey, from, to, points, at);
+  return !!store(storage, historyKey, from, to, points, at);
+}
+// Revocation is bound to this exact write, never a later traversal's packet.
+export function stageDeparture(storage, from, to, points) {
+  const raw = store(storage, historyKey, from, to, points, Date.now());
+  if (!raw) return;
+  return () => {
+    try { if (storage.getItem(historyKey) === raw) storage.removeItem(historyKey); } catch { /* Optional state. */ }
+  };
 }
 export function discardHandoff() {
   try { sessionStorage.removeItem(key); } catch { /* Optional, single-use state. */ }
