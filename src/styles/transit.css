@@ -28,7 +28,7 @@ html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
      Each keyframe below names the chrome's state inside the core, so leaving plays it in reverse. */
   /* Until the arriving module takes over, the chrome waits inside the core. */
   html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > :is(svg, canvas), [data-current], .still),
-  html[data-transit-shape="galaxy"][data-transit="hold"] .experience-page > :is(.section-head, .dish-field, .career-log),
+  html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory),
   html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy::after { opacity: 0; }
 
   /* Cover: the gate sinks into the core it sits on, and the name dims with it. */
@@ -74,11 +74,11 @@ html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
   html[data-transit-shape="galaxy"][data-transit="in"] .space[data-arrival="settled"] :is([data-portrait] > :is(svg, canvas), [data-current]) {
     animation: name-dim 520ms 260ms ease-out both;
   }
-  /* Experience: its words dim with the galaxy; arriving, the dish builds itself while the words settle in. */
-  html[data-transit-shape="galaxy"][data-transit="out"] .experience-page > :is(.section-head, .dish-field, .career-log) {
+  /* Sections: their words dim with the galaxy; arriving, the scene builds itself while the words settle in. */
+  html[data-transit-shape="galaxy"][data-transit="out"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory) {
     animation: name-dim 200ms ease-in reverse both;
   }
-  html[data-transit-shape="galaxy"][data-transit="in"] .experience-page > :is(.section-head, .career-log) {
+  html[data-transit-shape="galaxy"][data-transit="in"] .galaxy-section > :is(.section-head, .career-log, .inventory) {
     animation: name-dim 420ms 380ms ease-out both;
   }
 

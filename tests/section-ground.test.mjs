@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { fitGround } from "../src/scripts/experience/ground.js";
+import { fitGround } from "../src/scripts/transit/section.js";
 
 // A ground renderer that records what happens to it, like the galaxy's resize (which clears its canvas) and draw.
 function recordingGround() {
