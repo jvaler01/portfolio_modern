@@ -22,7 +22,7 @@ test('each selection resolves to a distinct non-empty local logo; Angular uses t
   const atlas = readFileSync(new URL('../public/images/scenes/technologies/marks.bin', import.meta.url));
   expect(marks).toHaveLength(26);
   expect(atlas.byteLength).toBe(marks.length * 2048);
-  const hashes = marks.map((name, i) => {
+  const hashes = marks.map((_, i) => {
     const mask = atlas.subarray(i * 2048, (i + 1) * 2048);
     const { points } = sampleMask(mask);
     expect(points).toHaveLength(448);

@@ -1,0 +1,35 @@
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+
+const dist = process.env.PORTFOLIO_DIST ?? 'dist';
+const page = route => Bun.file(join(dist, route, 'index.html')).text();
+
+test('all five routes ship their artwork even when scripts cannot run', async () => {
+    const fallbacks = {
+        '': '/images/scenes/entry-galaxy.webp',
+        home: '/images/profile/Pixel_Art_Perfil_no_frame.png',
+        about: '/images/profile/portrait-cutout.png',
+        experience: '/images/scenes/experience/antenna.webp',
+        technologies: '/images/scenes/technologies/chip.webp',
+    };
+    for (const [route, art] of Object.entries(fallbacks)) {
+        const html = await page(route), sheets = [];
+        await new HTMLRewriter().on('link[rel="stylesheet"]', { element(node) {
+            sheets.push(node.getAttribute('href'));
+        }}).transform(new Response(html)).text();
+        const css = await Promise.all(sheets.map(url => Bun.file(join(dist, url)).text()));
+        expect([html, ...css].join('\n')).toContain(art);
+        expect(Bun.file(join(dist, art)).size).toBeGreaterThan(0);
+    }
+});
+
+test('all six career records and 26 technologies are already in the readable static HTML', async () => {
+    async function count(route, selector) {
+        let total = 0;
+        await new HTMLRewriter().on(selector, { element() { total++; } })
+            .transform(new Response(await page(route))).text();
+        return total;
+    }
+    expect(await count('experience', 'main article:not([hidden])')).toBe(6);
+    expect(await count('technologies', 'main ul:not([hidden]) > li')).toBe(26);
+});

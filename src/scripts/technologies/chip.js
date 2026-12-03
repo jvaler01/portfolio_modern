@@ -88,7 +88,7 @@ export function createChip(canvas, c, families, masks) {
   for (const [k, d] of decks.entries())
     scatter(ring(d.r, d.z), k === 2 ? 156 : 108, 0.49 + 0.23 * k, k === 2 ? ice : palette[0]);
   const viaPads = Array.from({ length: 12 }, (_, i) => [-0.61 + i * 0.109, 0.651, 0.156]);
-  const hatch = Array.from({ length: 37 }, (_, i) => {
+  const hatch = Array.from({ length: 37 }, () => {
     const a = rand() - 0.5,
       b = rand() - 0.5;
     return [a, b, rand()];
