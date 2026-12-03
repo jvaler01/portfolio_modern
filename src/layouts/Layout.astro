@@ -1,110 +1,79 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 interface Props {
-	title: string;
+    title: string;
+    description?: string;
 }
-
-const { title } = Astro.props;
+const {
+    title,
+    description = 'Portfolio de Jorge Valero Martin. Explora su trayectoria como desarrollador full stack, sus tecnologías y su perfil.',
+} = Astro.props;
 ---
-
 <!doctype html>
 <html lang="es">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="description" content="Portfolio de Jorge Valero Martin, desarrollador web especializado en la parte front con Angular 18. Conoce mis proyectos y habilidades." />
-		<meta name="author" content="Jorge Valero Martin" />
-		<meta name="keywords" content="desarrollador web, portfolio, Angular, Astro, Front-end, Jorge Valero Martin" />
-		<meta name="robots" content="index, follow" />
-		<meta name="viewport" content="width=device-width" />
-		<!-- <link rel="icon" type="image/svg+xml" href="/favicon.svg" /> -->
-		<link rel="icon" type="image/x-icon" href="/favicon.ico">
-		<meta name="generator" content={Astro.generator} />
-		<link rel="sitemap" href="/sitemap-index.xml" />
-		<title>{title}</title>
-		<ClientRouter />
-	</head>
-	<body>
-		<slot />
-	</body>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={description} />
+        <meta name="author" content="Jorge Valero Martin" />
+        <meta name="theme-color" content="#080d18" />
+        <meta name="generator" content={Astro.generator} />
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <link rel="sitemap" href="/sitemap-index.xml" />
+        <link rel="preload" href="/fonts/Scada-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous" />
+        <title>{title}</title>
+    </head>
+    <body><slot /></body>
 </html>
-<style is:global>
-	:root {
-		--background: #13151a;
-		--border: #6C6C6C;
-		--hover_btn: #C7C7C7;
-		--circle_shadow: rgba(108, 108, 108, 0.25);
-		--primary_text: #F75049;
-		--title_text: #C7C7C7;
-		--text: #A7A7A7;
-		--title_text_size: 36px;
-		--subtitle_text_size: 30px;
-		--subtitle_2_text_size: 22px;
-		--normal_text_size: 18px;
-		--title_text_size_mobile: 21px;
-		--subtitle_text_size_mobile: 18px;
-		--subtitle_2_text_size_mobile: 18px;
-		--normal_text_size_mobile: 16px;
-	}
-	@font-face {
-		font-family: 'Scada';
-		src: url(/fonts/Scada-Regular.ttf) format('truetype');
-	}
-	h1 {
-		font-size: var(--title_text_size);
-	}
-	h2 {
-		font-size: var(--subtitle_text_size);
-	}
-	h3 {
-		font-size: var(--subtitle_2_text_size);
-	}
-	p {
-		font-size: var(--normal_text_size);
-	}
-	a:focus-visible {
-		outline: 2px solid var(--primary_text);
-		outline-offset: 3px;
-	}
-	@media only screen and (max-width: 900px) {
-		h1 {
-			font-size: var(--title_text_size_mobile);
-		}
-		h2 {
-			font-size: var(--subtitle_text_size_mobile);
-		}
-		h3 {
-			font-size: var(--subtitle_2_text_size_mobile);
-		}
-		p {
-			font-size: var(--normal_text_size_mobile);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-	}
-	*{
-		margin: 0;
-		padding: 0;
-		box-sizing: border-box;
-	}
-	html {
-		font-family: 'Scada', system-ui, sans-serif;
-		background: var(--background);
-		height: 100%;
-	}
-	body {
-		height: 100%;
-	}
-	code {
-		font-family:
-			Menlo,
-			Monaco,
-			Lucida Console,
-			Liberation Mono,
-			DejaVu Sans Mono,
-			Bitstream Vera Sans Mono,
-			Courier New,
-			monospace;
-	}
-</style>
 
+<style is:global>
+    @font-face {
+        font-family: Scada;
+        src: url('/fonts/Scada-Regular.ttf') format('truetype');
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+    }
+    @font-face {
+        font-family: Scada;
+        src: url('/fonts/Scada-Bold.ttf') format('truetype');
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+    }
+    :root {
+        color-scheme: dark;
+        --background: #080d18;
+        --text: #d9e3f3;
+        --muted: #a4b2cb;
+        --line: #39475f;
+        --ice: #aad9ff;
+        --font: Scada, system-ui, sans-serif;
+        font-family: var(--font);
+        background: var(--background);
+        color: var(--text);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, h2, h3, p, figure { margin: 0; }
+    body { min-height: 100vh; min-height: 100svh; }
+    button, a { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #cae9ff; outline-offset: 4px; }
+    ::selection { background: #384d82; color: #fff; }
+    .page-shell { width: min(100%, 88rem); margin-inline: auto; padding-inline: clamp(1.15rem, 5vw, 5.25rem); }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .back-link, .scene-control {
+        min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+        padding: .55rem 1rem; border: 1px solid var(--line); border-radius: 2rem;
+        background: transparent; color: var(--text); text-decoration: none; line-height: 1.15;
+    }
+    .back-link::before { content: '←'; margin-right: .55em; }
+    .back-link:hover, .scene-control:hover { border-color: var(--ice); color: #fff; }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important; scroll-behavior: auto !important;
+        }
+    }
+</style>
