@@ -1,8 +1,8 @@
 ---
-interface Props { centered?: boolean }
-const { centered = false } = Astro.props;
+interface Props { centered?: boolean; overlay?: boolean }
+const { centered = false, overlay = false } = Astro.props;
 ---
-<footer class:list={["identity", { centered }]}>
+<footer class:list={["identity", { centered, overlay }]}>
   <div>
     <h1>Jorge Valero Martín</h1>
     <p>Front-End Developer</p>
@@ -30,6 +30,13 @@ const { centered = false } = Astro.props;
     width: 2rem; height: 1px; background: var(--instrument-notch);
   }
   .centered::before { left: calc(50% - 1rem); }
+  /* Over a full-bleed scene: no band, only the night deepening toward the bottom edge so the name stays legible. */
+  .overlay {
+    position: absolute; inset: auto 0 0; z-index: 3; border-top: 0;
+    padding-top: clamp(3rem, 12svh, 6.5rem);
+    background: linear-gradient(to top, #080d18 0%, #080d18e0 34%, #080d1800 100%);
+  }
+  .overlay::before { display: none; }
   @media (max-width: 35rem) {
     .identity { gap: .5rem; padding: .85rem 1rem; text-align: left; }
     .identity h1 { font-size: 1.28rem; }
