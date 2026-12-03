@@ -13,10 +13,15 @@
       <path d="M440 560H547V574H560V587H574V600H587V620" fill="none" stroke="url(#shoulder-light)" stroke-width="8"/>
     </g>
   </svg>
+  <!-- Same art, pre-cut along the silhouette the SVG clips to. -->
+  <canvas data-portrait-art data-src="/images/profile/portrait-cutout.png" aria-hidden="true"></canvas>
 </a>
 <style>
   .portrait { position:absolute; z-index:1; top:50%; left:50%; transform:translate(-50%, -50%); height:min(32.8425cqw, 33.824cqh); aspect-ratio:480/574; }
-  .portrait svg { display:block; width:100%; height:100%; }
+  .portrait > :is(svg, canvas) { display:block; width:100%; height:100%; }
+  .portrait > canvas { display:none; }
+  .portrait[data-art] > canvas { display:block; }
+  .portrait[data-art] > svg { display:none; }
   .portrait:is(:hover, :focus-visible)::after {
     content: ''; position: absolute; inset: -5px; pointer-events: none;
     background: linear-gradient(var(--instrument-signal), var(--instrument-signal)) left top / 12px 1px,
@@ -25,6 +30,6 @@
       linear-gradient(var(--instrument-signal), var(--instrument-signal)) right bottom / 1px 12px;
     background-repeat: no-repeat;
   }
-  .portrait:active svg { scale: .98; }
-  :global([data-formation="assembling"]) .portrait svg { opacity:0; }
+  .portrait:active > :is(svg, canvas) { scale: .98; }
+  :global([data-formation="assembling"]) .portrait > :is(svg, canvas) { opacity:0; }
 </style>

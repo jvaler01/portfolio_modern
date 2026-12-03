@@ -7,6 +7,7 @@ import { cloud, spark } from "../entry/galaxy.js";
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
   const bust = field.querySelector("[data-portrait]");
+  const art = bust?.querySelector?.("[data-portrait-art]") ?? null;
   const c = canvas.getContext("2d");
   if (!c) return null;
   const BORDER_DONE = 3.65,
@@ -229,6 +230,71 @@ export function createTide(field, initialTime) {
       square(w / 2 + R * x, h / 2 + R * y, R * cell * (q > 0.91 ? 1.015 : 0.73 + 0.23 * a), color, Math.min(1, q * 5));
     }
   }
+  // The settled portrait lives on its own small canvas: the original pixel art, resized on the CPU with nearest
+  // neighbour sampling and copied 1:1 onto whole device pixels, plus the lilac shoulder light. Showing it is a
+  // compositor change and copying a bitmap is a draw the cover already runs; the SVG (a scaled, pixelated image the
+  // cover never draws) stays as the fallback and is never rasterized on a first visit when this succeeds.
+  const SHOULDER = [[440, 562], [545, 562], [545, 576], [558, 576], [558, 589], [572, 589], [572, 602], [585, 602], [585, 620]];
+  const LIGHT = [[0, [168, 189, 255], 0], [0.69, [208, 177, 253], 0.55], [1, [156, 139, 222], 0.2]];
+  const source = art?.dataset?.src ?? null;
+  let artImage = null,
+    artJob = 0;
+  function shoulderLight(x) {
+    const k = clamp((x - 440) / 147);
+    const i = k < LIGHT[1][0] ? 0 : 1,
+      [a, ca, pa] = LIGHT[i],
+      [b, cb, pb] = LIGHT[i + 1],
+      f = (k - a) / (b - a);
+    return [ca.map((v, n) => Math.round(mix(v, cb[n], f))), mix(pa, pb, f)];
+  }
+  async function paintPortrait() {
+    const g = art?.getContext?.("2d");
+    if (!g || !source || typeof createImageBitmap !== "function" || typeof Image !== "function") return;
+    const job = ++artJob,
+      unit = B / 574,
+      scale = unit * dpr,
+      width = Math.round((B * 480) / 574 * dpr),
+      height = Math.round(B * dpr);
+    try {
+      if (!artImage) {
+        artImage = new Image();
+        artImage.src = source;
+      }
+      await artImage.decode();
+      const full = Math.round(694 * scale),
+        bitmap = await createImageBitmap(artImage, { resizeWidth: full, resizeHeight: full, resizeQuality: "pixelated" });
+      if (job !== artJob) return bitmap.close?.();
+      art.width = width;
+      art.height = height;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, width, height);
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+      g.drawImage(bitmap, -Math.round(107 * scale), -Math.round(120 * scale));
+      bitmap.close?.();
+      // The lilac rim light along the right shoulder, stepped along its path in additive squares.
+      g.globalCompositeOperation = "lighter";
+      const dot = 4 * scale;
+      for (let n = 1; n < SHOULDER.length; n++) {
+        const [x0, y0] = SHOULDER[n - 1],
+          [x1, y1] = SHOULDER[n],
+          steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2));
+        for (let k = 0; k < steps; k++) {
+          const x = mix(x0, x1, k / steps),
+            y = mix(y0, y1, k / steps),
+            [rgb, alpha] = shoulderLight(x);
+          g.fillStyle = `rgb(${rgb.join(" ")})`;
+          g.globalAlpha = alpha * 0.5;
+          g.fillRect((x - 107) * scale - dot / 2, (y - 120) * scale - dot / 2, dot, dot);
+        }
+      }
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+      bust.dataset.art = "";
+    } catch {
+      // Without the bitmap path the SVG simply stays in charge.
+    }
+  }
   return {
     resize(width, height, pixelRatio) {
       if (!width || !height) return;
@@ -239,6 +305,7 @@ export function createTide(field, initialTime) {
       B = R * 0.755;
       bust.style.height = B + "px";
       bust.style.width = (B * 480) / 574 + "px";
+      paintPortrait();
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       // Build the frame's sprites with the canvas, not on the frame's first appearance mid-intro.

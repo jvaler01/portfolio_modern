@@ -7,13 +7,6 @@ import { createTide } from "./tide.js";
 
 const field = document.querySelector('[data-scene="menu"]');
 if (field) {
-  // Decode the portrait's pixel art now, so its first paint at the end of the formation is not a stall.
-  const art = field.querySelector("[data-portrait] image")?.getAttribute("href");
-  if (art) {
-    const image = new Image();
-    image.src = art;
-    image.decode?.().catch(() => {});
-  }
   const navigationType = performance.getEntriesByType("navigation")[0]?.type;
   const crossing = galaxyArrival();
   // The galaxy crossing hands over to the menu's own formation; other scene crossings land on a settled menu.

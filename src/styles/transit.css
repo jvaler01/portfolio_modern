@@ -12,11 +12,11 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
   /* Dissolve the illustration, never its hit targets, navigation or page text. */
   html[data-transit] .galaxy { background-image: none; }
   html[data-transit="out"]:not([data-transit-shape]) [data-transit-field] > :is(canvas, img, picture, .still),
-  html[data-transit="out"]:not([data-transit-shape]) [data-transit-field] > .portrait > svg {
+  html[data-transit="out"]:not([data-transit-shape]) [data-transit-field] > .portrait > :is(svg, canvas) {
     animation: orbit-release 230ms ease-in both;
   }
   html[data-transit="in"]:not([data-transit-shape]) [data-transit-field] > :is(canvas, img, picture, .still),
-  html[data-transit="in"]:not([data-transit-shape]) [data-transit-field] > .portrait > svg {
+  html[data-transit="in"]:not([data-transit-shape]) [data-transit-field] > .portrait > :is(svg, canvas) {
     animation: orbit-resolve 440ms ease-out both;
   }
   @keyframes orbit-release { to { opacity: .045; } }
@@ -25,7 +25,7 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
   /* One galaxy, two states. The canvas itself is steered by script; the page's chrome lives in its core.
      Each keyframe below names the chrome's state inside the core, so leaving plays it in reverse. */
   /* Until the arriving module takes over, the chrome waits inside the core. */
-  html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > svg, [data-current], .still),
+  html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > :is(svg, canvas), [data-current], .still),
   html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy::after { opacity: 0; }
 
   /* Cover: the gate sinks into the core it sits on, and the name dims with it. */
@@ -41,7 +41,7 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
 
   /* Menu: leaving, the portrait and its frame fold into the core; arriving, the menu's own formation builds them
      (pixels assemble, the frame grows from its knot) while the links settle at their bearings. */
-  html[data-transit-shape="galaxy"][data-transit="out"] [data-portrait] > svg {
+  html[data-transit-shape="galaxy"][data-transit="out"] [data-portrait] > :is(svg, canvas) {
     animation: portrait-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
   }
   @keyframes portrait-core { from { opacity: 0; scale: .42; } }
