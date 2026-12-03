@@ -48,3 +48,14 @@ test('every native page offers one artwork and one decorative handoff surface', 
         expect([fields, layers]).toEqual([1, 1]);
     }
 });
+
+test('only the cover and the menu opt into cross-document view transitions', async () => {
+    for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
+        const html = await page(route), sheets = [];
+        await new HTMLRewriter().on('link[rel="stylesheet"]', { element(node) {
+            sheets.push(node.getAttribute('href'));
+        }}).transform(new Response(html)).text();
+        const css = await Promise.all(sheets.map(url => Bun.file(join(dist, url)).text()));
+        expect([html, ...css].join('\n').includes('@view-transition')).toBe(route === '' || route === 'home');
+    }
+});

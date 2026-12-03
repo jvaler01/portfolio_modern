@@ -2,16 +2,12 @@ import { MENU_END } from "./arrival.js";
 import { seeded } from "./random.js";
 import { cell, cells } from "./pixels.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
-import { frameTarget, menuFrames } from "../transit/spiral.js";
-import { paintNebula } from "../entry/galaxy.js";
 
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
-  const sky = field.querySelector("[data-sky]");
   const bust = field.querySelector("[data-portrait]");
-  const c = canvas.getContext("2d"),
-    sc = sky.getContext("2d");
-  if (!c || !sc) return null;
+  const c = canvas.getContext("2d");
+  if (!c) return null;
   const BORDER_DONE = 3.65,
     HANDOFF = 2.55,
     TAU = 2 * Math.PI;
@@ -49,14 +45,6 @@ export function createTide(field, initialTime) {
     t = initialTime,
     world = t;
   const streamline = (u, lane, sign) => current(u, lane, sign, Math.min(1.6, (w * 0.49) / R), world);
-  menuFrames.set(field, () => w && h ? { frame: frameTarget(w, h, R, world), R, w, h } : null);
-  // The menu's ground is what the entry galaxy leaves behind, painted once per size.
-  function paintSky() {
-    sky.width = canvas.width;
-    sky.height = canvas.height;
-    sc.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintNebula(sc, w, h);
-  }
   const CORE = 0.8,
     skyBlue = "#76cfff",
     amethyst = "#ac95ef",
@@ -265,7 +253,6 @@ export function createTide(field, initialTime) {
       bust.style.width = (B * 480) / 574 + "px";
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      paintSky();
       prepareTails();
     },
     draw(dt, settled) {

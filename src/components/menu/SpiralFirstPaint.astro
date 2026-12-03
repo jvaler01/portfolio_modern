@@ -1,8 +1,0 @@
----
-import { HANDOFF_KEY } from "../../scripts/transit/handoff.js";
-import { groups } from "../../scripts/transit/spiral.js";
-import primeMenu from "../../scripts/transit/prime-menu.js?raw";
-const ends = groups.map(g => [g.end, g.ink]);
----
-<!-- Paint the arriving stars before showing the menu or waiting for its modules. -->
-<script is:inline data-key={HANDOFF_KEY} data-ends={JSON.stringify(ends)} set:html={primeMenu}></script>

@@ -1,12 +1,11 @@
 import { seeded } from "../menu/random.js";
-import { COUNT } from "../transit/handoff.js";
 
-// The entry galaxy as data. Renderers, the crossing and the first paint all read this same seeded sky.
+// The galaxy as data. The cover and the menu render this same seeded sky.
 export const TAU = Math.PI * 2;
 export const DURATION = 2.3;
 export const inks = ["#6687b6", "#839dd4", "#92b9e8", "#b1d5f4", "#d9e8ff", "#c2b9e5", "#eef7ff"];
 export const gas = ["75,115,187", "81,143,212", "111,143,204", "119,109,184", "180,205,235"];
-// Only these first stars are drawn on narrow screens, so every crossing star exists on every device.
+// Only these first stars are drawn on narrow screens.
 export const COMPACT_STARS = 3060;
 
 // Deterministic and read-only, so one sky serves every renderer on the page.
@@ -106,22 +105,3 @@ function build() {
   });
   return { stars, clouds, filaments, fieldStars, lanes, bulge };
 }
-
-// The brightest visible stars cross documents, grouped by ink so a packet carries a checkable signature.
-function chooseCarriers() {
-  const { stars } = population();
-  const ranked = stars
-    .slice(0, COMPACT_STARS)
-    .map((star, index) => ({ index, ink: star.ink, weight: star.shine * (0.6 + star.size) }))
-    .sort((a, b) => b.weight - a.weight || a.index - b.index)
-    .slice(0, COUNT)
-    .sort((a, b) => a.ink - b.ink || a.index - b.index);
-  const groups = [];
-  ranked.forEach(({ ink }, i) => {
-    const value = parseInt(inks[ink].slice(1), 16), last = groups.at(-1);
-    if (last?.ink === value) last.end = i + 1;
-    else groups.push({ first: i, end: i + 1, ink: value, color: inks[ink] });
-  });
-  return { carriers: ranked.map(r => r.index), groups };
-}
-export const { carriers, groups } = chooseCarriers();

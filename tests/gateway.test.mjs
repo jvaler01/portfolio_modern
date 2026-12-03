@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bindNavigation } from "../src/scripts/entry/navigation.js";
+import { bindNavigation, EXIT_MS } from "../src/scripts/entry/navigation.js";
 import { initialMenuTime, MENU_END } from "../src/scripts/menu/arrival.js";
 
 const origin = "https://portfolio.test";
@@ -67,6 +67,20 @@ describe("native route links", () => {
     committed.click(); committed.timeout();
     committed.win.dispatchEvent(new Event("pagehide"));
     expect(committed.saved()).toBe(true);
+  });
+
+  test("a crossing may ask for its own exit span; a plain yes keeps the shared one", () => {
+    const delays = [];
+    for (const answer of [true, 300]) {
+      const win = new EventTarget();
+      Object.assign(win, {setTimeout: (_, ms) => { delays.push(ms); return 1; }, clearTimeout() {},
+        location: {href: origin + "/", assign() {}}});
+      const doc = Object.assign(new EventTarget(), {defaultView: win, hidden: false,
+        closest: () => ({href: origin + "/home", target: "", hasAttribute: () => false})});
+      bindNavigation(doc, {still: () => false, start: () => answer, finish() {}, reset() {}});
+      doc.dispatchEvent(Object.assign(new Event("click", {cancelable: true}), {button: 0}));
+    }
+    expect(delays).toEqual([EXIT_MS, 300]);
   });
 
   test("visibility, motion changes and history restoration release the crossing", () => {

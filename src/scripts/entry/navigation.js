@@ -32,10 +32,12 @@ export function bindNavigation(doc, { still, start, finish, reset }) {
       return;
     }
     if (pending) { event.preventDefault(); return; }
-    if (!start(link.href)) return;
+    // A crossing answers yes, or with the exit span it needs.
+    const span = start(link.href);
+    if (!span) return;
     event.preventDefault();
     pending = link.href;
-    timer = win.setTimeout(go, EXIT_MS);
+    timer = win.setTimeout(go, span === true ? EXIT_MS : span);
   });
   win.navigation?.addEventListener("navigate", () => {
     if (pending && !assigned) clear();

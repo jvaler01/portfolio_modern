@@ -1,6 +1,6 @@
 export const COUNT = 620;
-const key = "portfolio.orbit.v1", historyKey = "portfolio.orbit.departure.v1";
-export { key as HANDOFF_KEY };
+const key = "portfolio.orbit.v1", historyKey = "portfolio.orbit.departure.v1", galaxyKey = "portfolio.galaxy.v1";
+export { key as HANDOFF_KEY, galaxyKey as GALAXY_KEY };
 const profiles = {
   "/": [0.50, 0.39, 0.83, -0.27],
   "/experience": [0.42, 0.36, 0.66, -0.54],
@@ -14,6 +14,10 @@ export function isSceneEdge(from, to) {
     return a.origin === b.origin && !a.hash && !b.hash && !a.search && !b.search &&
       ((x === "/home" && Object.hasOwn(profiles, y)) || (y === "/home" && Object.hasOwn(profiles, x)));
   } catch { return false; }
+}
+// The cover and the menu share one live galaxy; only its pose and clock cross between them.
+export function isGalaxyCrossing(from, to) {
+  return isSceneEdge(from, to) && (route(from) === "/" || route(to) === "/");
 }
 
 // Array index is particle identity. Only the small mid-flight constellation crosses documents.
@@ -29,42 +33,50 @@ export function bridge(points, leaf, w, h) {
             +(cy + (x * Math.sin(tilt) + y * Math.cos(tilt)) / h).toFixed(5), ink];
   });
 }
-function store(storage, slot, from, to, points, at) {
+function store(storage, slot, packet) {
   try {
-    const raw = JSON.stringify({from, to, at, points});
+    const raw = JSON.stringify(packet);
     storage.setItem(slot, raw);
     return raw;
   } catch { return false; }
 }
 export function saveHandoff(storage, from, to, points, at = Date.now()) {
-  return !!store(storage, key, from, to, points, at);
+  return !!store(storage, key, {from, to, at, points});
 }
 export function saveDeparture(storage, from, to, points, at = Date.now()) {
-  return !!store(storage, historyKey, from, to, points, at);
+  return !!store(storage, historyKey, {from, to, at, points});
+}
+export function saveGalaxy(storage, from, to, galaxy, at = Date.now()) {
+  return !!store(storage, galaxyKey, {from, to, at, galaxy});
 }
 // Revocation is bound to this exact write, never a later traversal's packet.
 export function stageDeparture(storage, from, to, points) {
-  const raw = store(storage, historyKey, from, to, points, Date.now());
+  const raw = store(storage, historyKey, {from, to, at: Date.now(), points});
   if (!raw) return;
   return () => {
     try { if (storage.getItem(historyKey) === raw) storage.removeItem(historyKey); } catch { /* Optional state. */ }
   };
 }
 export function discardHandoff() {
-  try { sessionStorage.removeItem(key); } catch { /* Optional, single-use state. */ }
+  try { sessionStorage.removeItem(key); sessionStorage.removeItem(galaxyKey); } catch { /* Optional, single-use state. */ }
 }
 const same = (a, b) => new URL(a).origin === new URL(b).origin && route(a) === route(b);
-function take(storage, slot, maxAge, now) {
+const orbit = ({points}) => points?.length === COUNT && points.every(p =>
+  Array.isArray(p) && p.length === 3 && p.slice(0, 2).every(n => Number.isFinite(n) && n >= 0 && n <= 1) &&
+  Number.isInteger(p[2]) && p[2] >= 0 && p[2] <= 0xffffff);
+const within = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
+// A pose, a clock and the disk's frame in viewport units: nothing else crosses.
+const galaxy = ({galaxy: g}) => !!g && within(g.pose, 0, 1) && within(g.time, 0, 1e6) && within(g.formed, 0, 60) &&
+  !!g.frame && ["x", "y", "cx", "cy"].every(k => within(g.frame[k], -4, 4)) &&
+  ["w", "h", "R"].every(k => within(g.frame[k], 1e-3, 4));
+function take(storage, slot, maxAge, now, valid = orbit) {
   try {
     const raw = storage.getItem(slot);
     if (!raw) return null;
     storage.removeItem(slot);
     if (raw.length > 48000) return null;
     const packet = JSON.parse(raw);
-    if (!Number.isFinite(packet.at) || now < packet.at || now - packet.at > maxAge ||
-        packet.points?.length !== COUNT || !packet.points.every(p =>
-          Array.isArray(p) && p.length === 3 && p.slice(0, 2).every(n => Number.isFinite(n) && n >= 0 && n <= 1) &&
-          Number.isInteger(p[2]) && p[2] >= 0 && p[2] <= 0xffffff)) return null;
+    if (!Number.isFinite(packet.at) || now < packet.at || now - packet.at > maxAge || !valid(packet)) return null;
     return packet;
   } catch { return null; }
 }
@@ -72,6 +84,11 @@ export function consumeHandoff(storage, from, to, type, now = Date.now()) {
   const p = take(storage, key, 6000, now);
   return p && type === "navigate" && isSceneEdge(from, to) && isSceneEdge(p.from, p.to) &&
     same(from, p.from) && same(to, p.to) ? p.points : null;
+}
+export function consumeGalaxy(storage, from, to, type, now = Date.now()) {
+  const p = take(storage, galaxyKey, 6000, now, galaxy);
+  return p && type === "navigate" && isGalaxyCrossing(from, to) && isGalaxyCrossing(p.from, p.to) &&
+    same(from, p.from) && same(to, p.to) ? p.galaxy : null;
 }
 export function consumeDeparture(storage, to, type, previous, now = Date.now()) {
   const p = take(storage, historyKey, 2000, now);

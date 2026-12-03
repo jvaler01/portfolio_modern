@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import SceneIdentity from '../components/entry/SceneIdentity.astro';
 import Portrait from '../components/menu/Portrait.astro';
 import StillCurrent from '../components/menu/StillCurrent.astro';
-import SpiralFirstPaint from '../components/menu/SpiralFirstPaint.astro';
+import GalaxyFirstPaint from '../components/entry/GalaxyFirstPaint.astro';
 
 const destinations = [
   { href: "/about", label: "Sobre mí", bearing: "nw" },
@@ -13,7 +13,7 @@ const destinations = [
 ];
 ---
 <Layout title="Menú | Jorge Valero Martín">
-  <SpiralFirstPaint />
+  <GalaxyFirstPaint />
   <main class="menu-page">
     <div class="map">
       <div class="space" data-transit-field data-scene="menu">
@@ -45,9 +45,11 @@ const destinations = [
     background: var(--background);
   }
   .space canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  /* The galaxy remnant is painted once the scene knows its size, then eased in. */
+  /* The live galaxy ground eases in once the scene knows its size. */
   .space [data-sky] { z-index: 0; opacity: 0; transition: opacity .6s ease-out; }
   .space[data-formation] [data-sky] { opacity: 1; }
+  /* Crossing from the cover, the ground is the cover's own galaxy, already lit. */
+  :global(html[data-transit-shape="galaxy"]) .space [data-sky] { opacity: 1; transition: none; }
   /* Reduced motion keeps meaningful opacity changes: the ground eases in rather than popping. */
   @media (prefers-reduced-motion: reduce) { .space [data-sky] { transition-duration: .4s !important; } }
   .space [data-current] { z-index: 2; }

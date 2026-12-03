@@ -7,42 +7,81 @@
   z-index: 8;
   pointer-events: none;
 }
-html[data-transit] [data-transit-layer] { display: block; }
+html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: block; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-spiral-preview] [data-transit-layer] { display: block; }
-  html[data-spiral-preview] [data-scene="menu"] > :is(.portrait, .still, [data-current]) { opacity: 0; }
-  html[data-spiral-preview] .menu-page :is(nav, .identity) { z-index: 9; }
   /* Dissolve the illustration, never its hit targets, navigation or page text. */
   html[data-transit] .galaxy { background-image: none; }
-  html[data-transit="out"] [data-transit-field] > :is(canvas, img, picture, .still),
-  html[data-transit="out"] [data-transit-field] > .portrait > svg {
+  html[data-transit="out"]:not([data-transit-shape]) [data-transit-field] > :is(canvas, img, picture, .still),
+  html[data-transit="out"]:not([data-transit-shape]) [data-transit-field] > .portrait > svg {
     animation: orbit-release 230ms ease-in both;
   }
-  html[data-transit="in"] [data-transit-field] > :is(canvas, img, picture, .still),
-  html[data-transit="in"] [data-transit-field] > .portrait > svg {
+  html[data-transit="in"]:not([data-transit-shape]) [data-transit-field] > :is(canvas, img, picture, .still),
+  html[data-transit="in"]:not([data-transit-shape]) [data-transit-field] > .portrait > svg {
     animation: orbit-resolve 440ms ease-out both;
   }
   @keyframes orbit-release { to { opacity: .045; } }
   @keyframes orbit-resolve { 0%, 20% { opacity: .045; } }
 
-  /* The disk spins up and dims while its brightest stars lift onto the overlay. */
-  html[data-transit-shape="spiral-frame"][data-transit="out"] .galaxy > canvas {
-    animation: spiral-dust-release 230ms linear both;
+  /* One galaxy, two states. The canvas itself is steered by script; the page's chrome lives in its core.
+     Each keyframe below names the chrome's state inside the core, so leaving plays it in reverse. */
+  /* Until the arriving module takes over, the chrome waits inside the core. */
+  html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > svg, [data-current], .still),
+  html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy::after { opacity: 0; }
+
+  /* Cover: the gate sinks into the core it sits on, and the name dims with it. */
+  html[data-transit-shape="galaxy"][data-transit="out"] .gate,
+  html[data-transit-shape="galaxy"][data-transit="out"] .galaxy::after {
+    animation: gate-core 240ms cubic-bezier(.16, 1, .3, 1) reverse both;
   }
-  /* The galaxy's remnant settles in behind the scene only once the swarm has landed. */
-  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-sky] {
-    animation: sky-settle var(--spiral-settle) linear both;
+  html[data-transit-shape="galaxy"][data-transit="in"] .gate,
+  html[data-transit-shape="galaxy"][data-transit="in"] .galaxy::after {
+    animation: gate-core 520ms 300ms cubic-bezier(.16, 1, .3, 1) both;
   }
-  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-current] {
-    animation: current-takeover var(--spiral-settle) linear both;
+  @keyframes gate-core { from { opacity: 0; scale: .78; } }
+
+  /* Menu: the portrait and its frame threads open out of the core; the links settle at their bearings. */
+  html[data-transit-shape="galaxy"][data-transit="out"] [data-portrait] > svg {
+    animation: portrait-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
   }
-  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-portrait] > svg {
-    animation: portrait-resolve var(--spiral-settle) ease-out both;
+  html[data-transit-shape="galaxy"][data-transit="in"] [data-portrait] > svg {
+    animation: portrait-core 640ms 120ms cubic-bezier(.16, 1, .3, 1) both;
   }
-  @keyframes sky-settle { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
-  @keyframes spiral-dust-release { 0%, 18% { opacity: 1; } 100% { opacity: .08; } }
-  /* The arriving grains land exactly on these pixels and threads, so the live scene only replaces them. */
-  /* Both resolve fully under the overlay before it fades, so the portrait never dims mid-handoff. */
-  @keyframes current-takeover { 0%, 70% { opacity: 0; } 86%, 100% { opacity: 1; } }
-  @keyframes portrait-resolve { 0%, 70% { opacity: 0; } 84%, 100% { opacity: 1; } }
+  @keyframes portrait-core { from { opacity: 0; scale: .42; } }
+  html[data-transit-shape="galaxy"][data-transit="out"] [data-current] {
+    animation: threads-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
+  }
+  html[data-transit-shape="galaxy"][data-transit="in"] [data-current] {
+    animation: threads-core 700ms 150ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+  @keyframes threads-core { from { opacity: 0; scale: .18 .4; } }
+  html[data-transit-shape="galaxy"] .menu-page nav a[data-bearing] { --core-x: 1; --core-y: 1; }
+  html[data-transit-shape="galaxy"] .menu-page nav a:is([data-bearing=ne], [data-bearing=se]) { --core-x: -1; }
+  html[data-transit-shape="galaxy"] .menu-page nav a:is([data-bearing=sw], [data-bearing=se]) { --core-y: -1; }
+  @media (max-width: 39rem) {
+    /* Below the scene, the core is straight up. */
+    html[data-transit-shape="galaxy"] .menu-page nav a[data-bearing] { --core-x: 0; --core-y: -1; }
+  }
+  html[data-transit-shape="galaxy"][data-transit="out"] .menu-page nav a {
+    animation: link-core 200ms cubic-bezier(.16, 1, .3, 1) reverse both;
+  }
+  html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a {
+    animation: link-core 460ms 360ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+  html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a:nth-child(2) { animation-delay: 400ms; }
+  html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a:nth-child(3) { animation-delay: 380ms; }
+  html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a:nth-child(4) { animation-delay: 420ms; }
+  @keyframes link-core { from { opacity: 0; translate: calc(var(--core-x) * 1.4rem) calc(var(--core-y) * .9rem); } }
+
+  /* Both pages sign with the same name: it simply dims while the galaxy turns. */
+  html[data-transit-shape="galaxy"][data-transit="out"] .identity { animation: name-dim 200ms ease-in reverse both; }
+  html[data-transit-shape="galaxy"][data-transit="in"] .identity { animation: name-dim 380ms 440ms ease-out both; }
+  @keyframes name-dim { from { opacity: 0; } }
+
+  /* The browser holds the leaving frame, whose galaxy the arriving page redraws pixel for pixel.
+     The arriving view stays hidden under it until the live galaxy exists, then swaps in at once (revealArrival).
+     If no script ever takes over, the hold ends on its own with a short fade. */
+  ::view-transition-group(root), ::view-transition-old(root) { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: galaxy-unveil 1s linear both; }
+  @keyframes galaxy-unveil { 0%, 86% { opacity: 0; } to { opacity: 1; } }
 }

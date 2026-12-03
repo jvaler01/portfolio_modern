@@ -1,9 +1,10 @@
 import { isMotionPaused } from "../motion.ts";
 import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
-import { arrivalPoints, bridge, discardHandoff, route, saveHandoff } from "./handoff.js";
+import { arrivalPoints, bridge, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
 import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
-import { enterSwarm, entrySpirals, isSpiralArrival, leaveGalaxy, SETTLE_MS } from "./spiral.js";
+import { ARRIVE_SPAN, arrivalBlend, arrivalPose, EXIT_SPAN, exitPose, galaxyArrival, liveGalaxies, POSES,
+  revealArrival, seal } from "./crossing.js";
 
 const ENTER_MS = 440;
 function glow(ink, dest, t) {
@@ -21,7 +22,9 @@ export function installTransit() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement, path = route(location.href);
   const still = () => isMotionPaused() || reduced.matches;
-  let frame = 0, deadline, draw, width, height, activeSpiral, wrotePacket = false;
+  let frame = 0, deadline, draw, width, height, crossing = false, wrotePacket = false;
+  // The page's one live galaxy, looked up lazily: the page script may register it after this module runs.
+  const galaxy = () => liveGalaxies.get(field.querySelector("canvas"));
   let inkFree = [];
   function measureInkFree() {
     if (!root.dataset.transit) return;
@@ -41,10 +44,12 @@ export function installTransit() {
     cancelAnimationFrame(frame);
     clearTimeout(deadline);
     draw = null;
-    activeSpiral?.open(null);
-    activeSpiral = null;
+    // A committed galaxy crossing keeps its last frame for the next document; a BFCache restore settles it.
+    if (keepPacket && crossing) return;
+    if (crossing) galaxy()?.settle();
+    crossing = false;
+    delete root.dataset.galaxyPrimed;
     delete root.dataset.transitShape;
-    root.style.removeProperty("--spiral-settle");
     delete root.dataset.transit;
     // Release the viewport-sized backing store, including on BFCache restore.
     if (canvas.width > 1) canvas.width = canvas.height = 1;
@@ -63,16 +68,20 @@ export function installTransit() {
     catch { return coldScene(path, field.getBoundingClientRect(), width, height); }
   }
   function play(phase, span, paint, ready) {
+    root.dataset.transit = phase;
+    measureInkFree();
+    clock(phase, span, p => {
+      paint(p);
+      for (const rect of inkFree) ctx.clearRect(...rect);
+    }, () => { measureInkFree(); ready?.(); });
+  }
+  function clock(phase, span, paint, ready) {
     const incoming = phase === "in";
     // The clock starts on the first painted frame and advances at most 50 ms per frame,
     // so a busy main thread delays the motion instead of skipping it.
     let elapsed = 0, previous;
     root.dataset.transit = phase;
-    measureInkFree();
-    draw = p => {
-      paint(p);
-      for (const rect of inkFree) ctx.clearRect(...rect);
-    };
+    draw = paint;
     draw(0);
     function tick(now) {
       elapsed += previous === undefined ? 0 : Math.min(50, Math.max(0, now - previous));
@@ -83,7 +92,7 @@ export function installTransit() {
       else if (incoming) reset();
     }
     if (incoming) {
-      frame = requestAnimationFrame(now => { measureInkFree(); ready?.(); tick(now); });
+      frame = requestAnimationFrame(now => { ready?.(); tick(now); });
       // Cleanup still lands if frames stop entirely; slow frames get room to finish.
       deadline = setTimeout(reset, span*2+300);
     } else frame = requestAnimationFrame(tick);
@@ -113,6 +122,37 @@ export function installTransit() {
       });
     });
   }
+  // The galaxy stops its clock and leans part-way toward the next page's pose while the chrome recedes into its core.
+  function leave(href) {
+    const live = galaxy(), now = live?.frame(), vw = innerWidth, vh = innerHeight;
+    if (!now || vw <= 0 || vh <= 0) return false;
+    const from = POSES[path], to = POSES[route(href)];
+    crossing = true;
+    live.hold();
+    const packet = {pose: exitPose(from, to, 1), time: live.time, formed: live.formed,
+      frame: seal(now, field.getBoundingClientRect(), vw, vh)};
+    try {
+      if (!saveGalaxy(sessionStorage, location.href, href, packet)) { reset(); return false; }
+    } catch { reset(); return false; }
+    wrotePacket = true;
+    root.dataset.transitShape = "galaxy";
+    clock("out", EXIT_SPAN, p => live.steer(exitPose(from, to, p)));
+    return EXIT_SPAN;
+  }
+  // The arriving page starts from exactly that pose, clock and frame, then finishes the pose in its own frame.
+  function arriveGalaxy(packet) {
+    const to = POSES[path];
+    crossing = true;
+    root.dataset.transitShape = "galaxy";
+    let shown = false;
+    clock("in", ARRIVE_SPAN, p => {
+      const live = galaxy();
+      if (!live) return;
+      live.steer(arrivalPose(packet.pose, to, p), arrivalBlend(p));
+      // The live disk exists and already draws the seam, so the held old frame can go.
+      if (!shown) { shown = true; revealArrival(); }
+    });
+  }
 
   const traversal = bindHistory(window, {
     still, arrive, crossing: () => wrotePacket,
@@ -122,20 +162,10 @@ export function installTransit() {
     still,
     start(href) {
       reset();
+      // Without a live galaxy to steer, the cover and the menu fall back to the shared orbit.
+      const span = isGalaxyCrossing(location.href, href) && leave(href);
+      if (span) return span;
       if (!size()) return false;
-      if (path === "/" && route(href) === "/home") {
-        const source = entrySpirals.get(field.querySelector("canvas"));
-        if (!source) { reset(); return false; }
-        const crossing = leaveGalaxy(ctx, source, field.getBoundingClientRect(), width, height);
-        try {
-          if (!saveHandoff(sessionStorage, location.href, href, crossing.seam)) { reset(); return false; }
-        } catch { reset(); return false; }
-        activeSpiral = source;
-        wrotePacket = true;
-        root.dataset.transitShape = "spiral-frame";
-        play("out", EXIT_MS, crossing.draw);
-        return true;
-      }
       const source = sample(), leaf = path === "/home" ? route(href) : path;
       const mid = bridge(source, leaf, width, height);
       try {
@@ -151,26 +181,30 @@ export function installTransit() {
   const stop = () => { if (still()) interrupt(); };
   reduced.addEventListener("change", stop);
   document.addEventListener("portfolio:motionchange", stop);
+  // Only the galaxy crossing keeps the browser's frame hold; every other navigation between the two pages is native.
+  window.addEventListener("pageswap", event => {
+    if (!crossing || root.dataset.transit !== "out") event.viewTransition?.skipTransition();
+  });
+  window.addEventListener("pagereveal", event => {
+    event.viewTransition?.ready.then(() => { if (!crossing || galaxy()) revealArrival(); }, () => {});
+  });
 
-  function arrive(points, activated = false) {
+  function arrive(points) {
     if (!points || still() || document.hidden || !size()) return;
-    if (activated && isSpiralArrival(document.referrer, location.href, performance.getEntriesByType("navigation")[0]?.type, points)) {
-      root.dataset.transitShape = "spiral-frame";
-      root.style.setProperty("--spiral-settle", SETTLE_MS + "ms");
-      play("in", SETTLE_MS, enterSwarm(ctx, points, field, width, height));
-    } else animate(points, null, "in");
+    animate(points, null, "in");
   }
   function restore(persisted = false) {
+    const packet = !persisted && galaxyArrival();
+    delete root.dataset.galaxyPrimed;
+    if (packet) { arriveGalaxy(packet); return; }
+    // The parser-time hold had nothing to hand over, and neither has any view transition.
+    if (root.dataset.transit === "hold") reset();
+    revealArrival();
     const points = arrivalPoints(persisted);
-    if (points) arrive(points, !persisted);
+    if (points) arrive(points);
     else traversal.retry(persisted ? "back_forward" : performance.getEntriesByType("navigation")[0]?.type);
   }
   restore();
-  // The parser-time drawing is only a bridge to this first real frame.
-  if ("spiralPreview" in root.dataset) {
-    delete root.dataset.spiralPreview;
-    if (!root.dataset.transit) canvas.width = canvas.height = 1;
-  }
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
     // BFCache restores the old module and its original navigation timing entry.
