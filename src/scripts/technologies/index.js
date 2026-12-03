@@ -1,4 +1,4 @@
-import { mountSection } from '../transit/section.js';
+import { deferredScene, mountSection } from '../transit/section.js';
 import { families } from '../../utils/data/technologiesData.ts';
 import { createChip } from './chip.js';
 
@@ -7,13 +7,32 @@ async function enhance(root) {
   const canvas = field.querySelector('canvas'),
     context = canvas.getContext('2d');
   if (!context) return;
-  const response = await fetch('/images/scenes/technologies/marks.bin');
-  if (!response.ok) return;
-  const masks = new Uint8Array(await response.arrayBuffer());
-  if (!root.isConnected || masks.length !== families.flatMap((f) => f.items).length * 2048) return;
-  const chip = createChip(canvas, context, families, masks);
+  // The ground and the crossing never wait on the chip's logo atlas: a stand-in holds the arriving stars.
+  const pending = deferredScene(canvas, context);
   const pauseButton = field.querySelector('[data-scene-pause]');
-  const motion = mountSection({ page: 'technologies', field, canvas, scene: chip, pauseButton });
+  const motion = mountSection({ page: 'technologies', field, canvas, scene: pending, pauseButton });
+  const fallback = field.querySelector('.chip-fallback');
+  const show = (live) => {
+    canvas.hidden = !live;
+    fallback.hidden = live;
+  };
+  if (pending.waiting) {
+    show(true);
+    motion.render();
+  }
+  let masks;
+  try {
+    const response = await fetch('/images/scenes/technologies/marks.bin');
+    if (!response.ok) throw new Error('missing atlas');
+    masks = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    // Without the atlas the static chip returns; the galaxy ground stays.
+    show(false);
+    return;
+  }
+  if (!root.isConnected || masks.length !== families.flatMap((f) => f.items).length * 2048) return show(false);
+  const chip = createChip(canvas, context, families, masks);
+  pending.attach(chip);
 
   const headings = [...root.querySelectorAll('h2')],
     lists = [...root.querySelectorAll('ul')];
@@ -57,8 +76,8 @@ async function enhance(root) {
   });
   pick(1, 0, false);
   root.setAttribute('data-enhanced', '');
-  canvas.hidden = false;
-  field.querySelector('.chip-fallback').hidden = true;
+  show(true);
+  motion.render();
 }
 const scene = document.querySelector('[data-scene="technologies"]');
 if (scene)

@@ -1,7 +1,7 @@
 import { createMotion } from "../motion.ts";
 import { createGalaxy, frames } from "../entry/galaxy.js";
 import { arrivalPoints } from "./handoff.js";
-import { galaxyArrival, landingIn, liveScenes, POSES } from "./crossing.js";
+import { galaxyArrival, landingIn, liveScenes, paintCarriers, POSES } from "./crossing.js";
 
 // Keeps a section's shared sky painted. Resizing a canvas clears it, and the sky runs on the scene's clock, which
 // stops while the scene is scrolled out of view: so resize only on a real change, and repaint right after.
@@ -16,6 +16,50 @@ export function fitGround(ground, sky, still) {
     last = key;
     ground.resize(width, height, ratio);
     ground.draw(0, still());
+  };
+}
+
+// Stands in for a scene whose artwork is still loading, so the ground and the crossing never wait on it: the stars
+// it receives stay lit exactly where they crossed, and everything it was told is replayed on the real scene.
+export function deferredScene(canvas, ctx) {
+  let real = null,
+    sized = null,
+    stars = null,
+    settled = false;
+  return {
+    resize(...args) {
+      sized = args;
+      if (real) return real.resize(...args);
+      const [, , ratio, spot] = args;
+      canvas.width = Math.round(spot.w * ratio);
+      canvas.height = Math.round(spot.h * ratio);
+    },
+    draw(dt, still) {
+      if (real) return real.draw(dt, still);
+      if (still) settled = true;
+      if (!stars || !sized) return;
+      const [, , ratio, spot] = sized,
+        box = canvas.getBoundingClientRect();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, spot.w, spot.h);
+      paintCarriers(ctx, stars.map(([x, y, ink]) => [x - box.left, y - box.top, ink]));
+    },
+    arrive(points) {
+      if (real) real.arrive(points);
+      else stars = points;
+    },
+    carriers() {
+      return real ? real.carriers() : stars;
+    },
+    attach(scene) {
+      real = scene;
+      if (sized) scene.resize(...sized);
+      if (stars) scene.arrive(stars);
+      if (settled) scene.draw(0, true);
+    },
+    get waiting() {
+      return !!stars && !real;
+    },
   };
 }
 
