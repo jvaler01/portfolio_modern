@@ -12,13 +12,17 @@ Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile bro
 
 ## Tasks
 - T1 · S1/S6 · inline · complete · `112fab0` — native layout and motion controller; focused RED → 1 pass, 18 assertions.
-- T2 · S2 · delegated parallel · in progress · coupled entry/menu route pair and artwork.
-- T3 · S3 · delegated parallel · in progress · independent antenna timeline.
-- T4 · S4 · delegated parallel · in progress · independent technology chip and real logos.
-- T5 · S5 · inline alongside independent workers · in progress · pixel portrait assembly and biography.
-- T6 · S1/S6 · inline coordination + independent browser verification where applicable · pending · final integration and documentation.
+- T2 · S2 · delegated parallel · implemented · `b85cb77` — 4 focused tests pass. Risk: item 4 (native navigation after the 460 ms crossing); final independent browser verification in T6.
+- T3 · S3 · delegated parallel · complete · `6b1f8c5` — six real stage records and antenna pointing angles; 3 focused tests pass.
+- T4 · S4 · delegated parallel · complete · `95e70e5` — projected logo atlas and three complete inventories; 2 focused tests pass.
+- T5 · S5 · inline alongside independent workers · complete · `77256e9` — original pixels reconstruct without camera motion; RED → 2 passing tests.
+- T6 · S1/S6 · parent integration + independent verifier · in progress · production build, full suite, visual and history-navigation checks.
 
 ## Log
 - L1: Monta este nuevo portfolio en una rama nueva
 - L2: New local branch from the clean `concept/polish`. Parallel workers have disjoint route and asset surfaces; the parent owns integration, git, and the shared clock. Native navigation provides fresh document lifecycles; anchors and content work without JavaScript. No dependency or CI changes planned.
 - L3: The tab remembers explicit pause; offscreen, hidden and reduced-motion scenes have no live clock. Standard links use document navigation.
+- L4: Recovered the selected alpha-preserving source and 52×52 occupancy from the design. The static portrait, biography, CV and social links remain visible without JavaScript.
+- L5: The entry deadline is independent of requestAnimationFrame; both the ordinary anchor and the already-assembled menu are retained. The gateway unit includes both routes because its arrival state connects them. RDD is globally disabled; no native review started.
+- L6: Antenna controls, chronology and static posters are local. Each art unit keeps its scene geometry, assets and tests together; fidelity to the selected studies takes priority over an artificial line cut.
+- L7: All three isolated writer scopes matched their handoff. The parent repeated all nine delegated tests together (142 assertions); the five new routes share the same motion controller, with no external renderer or asset service.

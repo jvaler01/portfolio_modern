@@ -1,6 +1,14 @@
 # Jorge Valero Portfolio
 
-A static Astro portfolio with pages for experience, technologies, and contact.
+A five-screen, space-inspired portfolio built with Astro and Bun. Start at `/` and enter the compass menu at `/home`, or open a section directly:
+
+| Route | Scene |
+| --- | --- |
+| `/about` | The original pixel portrait assembles beside the biography, CV and social links. |
+| `/experience` | A radio dish follows six career stages and their projects. |
+| `/technologies` | Technology logos are etched onto an isometric chip. |
+
+All artwork is served locally. Navigation and content work without JavaScript; animation is an enhancement. Reduced motion keeps the scenes still, and the pause control remembers the visitor's choice for the current browser tab.
 
 ## Run locally
 
@@ -18,7 +26,7 @@ bun run build
 bun test
 ```
 
-The build checks Astro types and writes the static site to `dist/`. The smoke tests inspect that output for navigation, the CV link, technology lists, and text contrast.
+Build before testing: the smoke tests read the generated HTML in `dist/`. The suite also checks the motion clock, entry navigation, portrait assembly, antenna and logo projection.
 
 ## Deploy
 
