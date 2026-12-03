@@ -11,7 +11,7 @@ Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile bro
 - S6 — “Monta este nuevo portfolio en una rama nueva”. Integration checks: native deep links, back/forward, usable keyboard and narrow screen, reduced-motion alternative, artwork served locally with no mockup UI or host dependency. No publishing.
 
 ## Tasks
-- T1 · S1/S6 · inline · in progress · shared native-page layout, appearance and motion lifecycle; RED/GREEN pending.
+- T1 · S1/S6 · inline · complete · `112fab0` — native layout and motion controller; focused RED → 1 pass, 18 assertions.
 - T2 · S2 · delegated parallel · in progress · coupled entry/menu route pair and artwork.
 - T3 · S3 · delegated parallel · in progress · independent antenna timeline.
 - T4 · S4 · delegated parallel · in progress · independent technology chip and real logos.
@@ -21,3 +21,4 @@ Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile bro
 ## Log
 - L1: Monta este nuevo portfolio en una rama nueva
 - L2: New local branch from the clean `concept/polish`. Parallel workers have disjoint route and asset surfaces; the parent owns integration, git, and the shared clock. Native navigation provides fresh document lifecycles; anchors and content work without JavaScript. No dependency or CI changes planned.
+- L3: The tab remembers explicit pause; offscreen, hidden and reduced-motion scenes have no live clock. Standard links use document navigation.
