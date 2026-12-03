@@ -11,9 +11,10 @@ Checks: `bun run build` then `bun test`; real-Chrome recordings of `/home` → `
 
 ## Tasks
 - T1 · S2/S4/S5 · inline · complete · `6e39401` — galaxy ground on Experience (third pose and frame), galaxy crossing extended to `/home` ↔ `/experience`, panel removed, controls restyled (scoped to Experience).
-- T2 · S3/S5 · inline · pending — particle handoff menu frame → dish formation, and dish → menu frame on the way back.
+- T2 · S3/S5 · inline · complete · `9b586e4` — particle handoff menu frame → dish formation, and dish → menu frame on the way back.
 
 ## Log
 - L1 (2026-12-03): analysis of the current edge: generic orbit ellipse of sampled pixels; the galaxy vanishes into a flat page with a violet boxed panel; the dish arrives already formed (its intro is skipped on arrival); boxed instrument controls. Proposal accepted: “Vamos a probar si”.
 - L2: Route inline: both units share `transit/index.js` and the Experience init, so they are not independent writers.
 - L3: T1 done (`6e39401`). Tests first: pose 2 / crossing edge / packet range (RED → GREEN); view-transition opt-in rule now cover, menu and Experience. 46 pass after build. Recorded `/home` → `/experience` and back (desktop), captured settled desktop/mobile and the Atrás hover; back/forward-cache probe clean on cover/home/about and on the Experience edge. Dead dish sky plate, dust and `normal()` removed. Risk: item 3 (shared crossing contract widened: `isGalaxyCrossing`, pose range 0–2, galaxy found by `canvas[data-galaxy]`); independent verification planned at the feature's end.
+- L4: T2 done (`9b586e4`). Contract tests first (menu carriers order/colors/positions, dish seam frame equals the crossing stars, dish carriers) RED → GREEN; 49 pass after build. Found while recording: the overlay layer was hidden for galaxy-shaped crossings, so no stars showed on exit or on the menu landing; fixed with `data-transit-stars`. Recorded both directions on desktop and mobile; reduced and paused navigate natively with no leftover attributes or packets; back/forward-cache probe clean on all edges incl. Experience.
