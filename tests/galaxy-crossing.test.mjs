@@ -170,3 +170,19 @@ test("before any module loads, a fresh crossing hides the page's chrome until th
     {packet: false}, {referrer: ""}, {referrer: entry + "about"}, {href: entry}])
     expect(prime(options).dataset).toEqual({});
 });
+
+test("declining a page-swap view transition handles its rejected ready promise", async () => {
+  const { declineTransition } = await import("../src/scripts/transit/crossing.js");
+  const unhandled = [];
+  const count = reason => unhandled.push(reason);
+  process.on("unhandledRejection", count);
+  try {
+    let skipped = false, reject;
+    const ready = new Promise((_, no) => { reject = no; });
+    declineTransition({ ready, skipTransition() { skipped = true; reject(new Error("AbortError: Transition was skipped")); } });
+    declineTransition(null);
+    await new Promise(r => setTimeout(r, 10));
+    expect(skipped).toBe(true);
+    expect(unhandled).toEqual([]);
+  } finally { process.off("unhandledRejection", count); }
+});

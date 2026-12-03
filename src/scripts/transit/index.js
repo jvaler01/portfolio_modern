@@ -4,7 +4,7 @@ import { arrivalPoints, bridge, discardHandoff, isGalaxyCrossing, route, saveGal
 import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
 import { ARRIVE_SPAN, arrivalBlend, arrivalPose, EXIT_SPAN, exitPose, galaxyArrival, liveGalaxies, POSES,
-  revealArrival, seal } from "./crossing.js";
+  declineTransition, revealArrival, seal } from "./crossing.js";
 
 const ENTER_MS = 440;
 function glow(ink, dest, t) {
@@ -183,7 +183,7 @@ export function installTransit() {
   document.addEventListener("portfolio:motionchange", stop);
   // Only the galaxy crossing keeps the browser's frame hold; every other navigation between the two pages is native.
   window.addEventListener("pageswap", event => {
-    if (!crossing || root.dataset.transit !== "out") event.viewTransition?.skipTransition();
+    if (!crossing || root.dataset.transit !== "out") declineTransition(event.viewTransition);
   });
   window.addEventListener("pagereveal", event => {
     event.viewTransition?.ready.then(() => { if (!crossing || galaxy()) revealArrival(); }, () => {});

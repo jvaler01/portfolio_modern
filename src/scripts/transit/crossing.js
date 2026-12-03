@@ -48,6 +48,14 @@ export const landingIn = (field, packet) => landing(packet, field.getBoundingCli
 
 // End the arriving document's view-transition hold (`galaxy-unveil` in transit.css) at once:
 // the live galaxy already draws the old snapshot's exact frame, so the swap is invisible.
+// Skipping a view transition rejects its `ready` promise; mark it handled so a page restored from the
+// back/forward cache never reports an uncaught AbortError.
+export function declineTransition(transition) {
+  if (!transition) return;
+  transition.ready.catch(() => {});
+  transition.skipTransition();
+}
+
 export function revealArrival(doc = document) {
   try {
     for (const animation of doc.getAnimations()) {
