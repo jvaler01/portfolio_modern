@@ -17,18 +17,20 @@ function recorder() {
     return (...args) => { o.ops.push([k, paint ? o[paint] : "", o.globalAlpha, ...args.filter(a => typeof a !== "object")]); };
   }});
 }
+// Every offscreen canvas the renderer creates (sprites, then its haze layer last) keeps its recorder here.
+const made = [];
 function withDocument(run) {
   const original = globalThis.document;
   try {
-    globalThis.document = {createElement: () => ({getContext: () => recorder()})};
+    globalThis.document = {createElement: () => { const ctx = recorder(); made.push(ctx); return {getContext: () => ctx}; }};
     return run();
   } finally { if (original === undefined) delete globalThis.document; else globalThis.document = original; }
 }
 function galaxy(w, h, options) {
   const ctx = recorder(), canvas = {getContext: () => ctx};
-  const renderer = createGalaxy(canvas, options);
+  const renderer = createGalaxy(canvas, options), haze = made.at(-1);
   renderer.resize(w, h, 1);
-  return {renderer, ctx, live: liveGalaxies.get(canvas)};
+  return {renderer, ctx, haze, live: liveGalaxies.get(canvas)};
 }
 const round = ops => ops.map(op => op.map(v => typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v));
 function storage() {
@@ -115,16 +117,19 @@ test("the arriving page's first frame is the leaving page's last frame, both way
     expect(saveGalaxy(s, entry, home, {pose: exitPose(POSES[from], POSES[to], 1), time: leaving.live.time,
       formed: leaving.live.formed, frame: seal(leaving.live.frame(), box, w, h + 100)}, 1)).toBe(true);
     for (let p = 0; p <= 1; p += .25) leaving.live.steer(exitPose(POSES[from], POSES[to], p));
-    leaving.ctx.ops.length = 0;
+    leaving.ctx.ops.length = leaving.haze.ops.length = 0;
     leaving.renderer.draw(.2, false);
-    const last = round(leaving.ctx.ops);
+    const last = round(leaving.ctx.ops), lastHaze = round(leaving.haze.ops);
     const arriving = galaxy(w, h, {frame: other, rest: POSES[to], arrival: landing(consumeGalaxy(s, entry, home, "navigate", 2), box, w, h + 100)});
     arriving.renderer.draw(0, false);
-    const first = round(arriving.ctx.ops);
+    const first = round(arriving.ctx.ops), firstHaze = round(arriving.haze.ops);
     expect(first.length).toBeGreaterThan(1000);
     expect(first).toEqual(last);
+    // The soft layer (night, glow, gas, dust lanes) is repainted for the crossing pose and matches too.
+    expect(firstHaze.length).toBeGreaterThan(100);
+    expect(firstHaze).toEqual(lastHaze);
     // The ground is the cover's own night, never a lighter wash.
-    expect(first.find(op => op[0] === "fillRect")).toEqual(["fillRect", "#080d18", 1, 0, 0, w, h]);
+    expect(firstHaze.find(op => op[0] === "fillRect")).toEqual(["fillRect", "#080d18", 1, 0, 0, w, h]);
   }
 }));
 

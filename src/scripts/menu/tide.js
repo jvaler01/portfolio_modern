@@ -285,6 +285,13 @@ export function createTide(field, initialTime) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       prepareTails();
+      // Create and upload the frame's sprites now, not on the frame's first appearance mid-intro:
+      // an invisible one-pixel draw is enough, and the next draw clears it.
+      lights();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 0.004;
+      for (const im of [gas[-1], gas[1], ...sparks.values()]) c.drawImage(im, 0, 0, 1, 1);
+      c.globalAlpha = 1;
     },
     draw(dt, settled) {
       if (!w || !h) return;

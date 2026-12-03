@@ -53,7 +53,7 @@ function dark() {
 
 // Pose 0 is the cover: an inclined, bright disk. Pose 1 is the menu's ground: the same disk face-on, dim and calm.
 const COVER = { lean: 0.58, bulge: 0.62, thick: 1, light: 1, gas: 1, glow: 1, wash: 0.24, dust: 1, comets: 1, sky: 1, depth: 1, keep: 1 },
-  MENU = { lean: 0.93, bulge: 0.95, thick: 0.45, light: 0.44, gas: 0.5, glow: 0.34, wash: 0.15, dust: 0.7, comets: 0.25, sky: 0.8, depth: 0.2, keep: 0.5 };
+  MENU = { lean: 0.93, bulge: 0.95, thick: 0.45, light: 0.44, gas: 0.5, glow: 0.34, wash: 0.15, dust: 0.7, comets: 0, sky: 0.8, depth: 0.2, keep: 0.5 };
 export function poseOf(pose) {
   const k = clamp(pose), look = {};
   for (const key in COVER) look[key] = mix(COVER[key], MENU[key], k);
@@ -65,6 +65,18 @@ export const frames = {
   menu: (w, h, compact) => ({ cx: w * 0.5, cy: h * 0.5, R: compact ? Math.min(w * 0.6, h * 0.56) : Math.min(w * 0.5, h * 0.95) }),
 };
 
+// The arm shape depends only on (arm, u): tabulate it once instead of a power and three sines per star per frame.
+const TABLE = 4096, REACH_U = 1.25, STEP = TABLE / REACH_U;
+const table = (fn) => [0, 1, 2].map((arm) => Float64Array.from({ length: TABLE + 2 }, (_, k) => fn(k / STEP, arm)));
+const windings = table((u, arm) => 0.16 + 4.82 * Math.pow(u, 0.82) + 0.13 * Math.sin(u * 8.4 + arm * 1.7) + 0.09 * Math.sin(u * 17 + arm * 2.7));
+const radii = table((u, arm) => 0.097 + 1.04 * u + 0.014 * Math.sin(10 * u + arm * 3.1));
+function lookup(rows, arm, u) {
+  const x = Math.min(TABLE, Math.max(0, u * STEP)),
+    i = x | 0,
+    row = rows[arm];
+  return row[i] + (row[i + 1] - row[i]) * (x - i);
+}
+
 // One disk shared by every layer; `state.look` tilts it between the two poses.
 function model(state) {
   const xy = { x: 0, y: 0, depth: 0 };
@@ -75,13 +87,9 @@ function model(state) {
   }
   function project(arm, u, v, z, j, phase) {
     const { R, time, look } = state;
-    const f = ease((state.formed - 0.62 * u - 0.13 * (1 + j * 0.5)) / (DURATION - 0.85)),
-      loose = 1 - f;
-    const winding =
-      0.16 +
-      4.82 * Math.pow(u, 0.82) +
-      0.13 * Math.sin(u * 8.4 + arm * 1.7) +
-      0.09 * Math.sin(u * 17 + arm * 2.7);
+    // Once formed, every grain has wound in (the ease saturates for any u and j), so skip it.
+    const loose = state.formed >= DURATION ? 0 : 1 - ease((state.formed - 0.62 * u - 0.13 * (1 + j * 0.5)) / (DURATION - 0.85));
+    const winding = lookup(windings, arm, u);
     const a =
       (arm * TAU) / 3 -
       0.54 +
@@ -91,11 +99,7 @@ function model(state) {
       time * 0.026 +
       0.025 * Math.sin(u * 12 + time * 0.27 + phase);
     const r =
-      R *
-      (0.097 +
-        1.04 * u +
-        0.014 * Math.sin(10 * u + arm * 3.1) +
-        loose * (0.18 + 0.17 * j + 0.12 * u));
+      R * (lookup(radii, arm, u) + loose * (0.18 + 0.17 * j + 0.12 * u));
     xy.depth = Math.sin(a);
     return place(r * Math.cos(a), look.lean * r * Math.sin(a) + R * look.thick * (z + loose * j * 0.17));
   }
@@ -132,6 +136,17 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
     look: poseOf(rest),
   };
   const { project, core, xy } = model(state);
+  // Gas, glow and dust lanes are soft and slow: they live on a half-resolution layer refreshed at ~20 Hz,
+  // or every frame while the disk is forming or changing pose.
+  const haze = document.createElement("canvas"),
+    hc = haze.getContext?.("2d") ?? null;
+  let hazeKey = "",
+    hazeTime = -Infinity,
+    scale = 1;
+  // Devices that cannot afford the full disk shed stars and bulge gradually, never back and forth.
+  let quality = 1,
+    target = 1,
+    slow = 0;
   let anchor = arrival?.anchor ?? null,
     own = null,
     w = 0,
@@ -170,40 +185,33 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
       drawGalaxy();
     },
   });
-  function stamp(im, x, y, sx, sy, alpha) {
-    c.globalAlpha = Math.min(1, Math.max(0, alpha));
-    c.drawImage(im, x - sx / 2, y - sy / 2, sx, sy);
+  function stamp(im, x, y, sx, sy, alpha, g = c) {
+    g.globalAlpha = Math.min(1, Math.max(0, alpha));
+    g.drawImage(im, x - sx / 2, y - sy / 2, sx, sy);
   }
-  function drawGalaxy() {
-    if (!w || !h) return;
-    place();
-    const { R, cx, cy, time, look } = state,
-      build = ease(state.formed / DURATION);
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.globalCompositeOperation = "source-over";
-    c.globalAlpha = 1;
-    c.fillStyle = "#080d18";
-    c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = "lighter";
-    stamp(fog[0], cx, cy, state.w * 0.95, state.h * 0.93, look.wash);
-    stamp(fog[3], cx + R * 0.36, cy - R * 0.18, R * 1.25, R * 0.65, 0.12 * look.gas);
-    for (let i = 0; i < (compact ? 91 : fieldStars.length); i++) {
-      const s = fieldStars[i],
-        x = state.x + frac(s.x + time * (0.00032 + 0.00079 * s.z)) * state.w,
-        y = state.y + s.y * state.h + 1.4 * Math.sin(s.p + time * 0.21);
-      c.fillStyle = i % 9 ? "#b6ccea" : "#d6c9e6";
-      c.globalAlpha = look.sky * (0.13 + s.z * 0.38) * (0.7 + 0.3 * Math.sin(time * 0.8 + s.p * 3));
-      c.fillRect(x, y, 0.5 + s.z * 0.68, 0.5 + s.z * 0.68);
-    }
+  // Rotates a sprite about (x, y) by setting the transform directly: no save/restore per blob.
+  function aim(g, x, y, angle) {
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle);
+    g.setTransform(cos * scale, sin * scale, -sin * scale, cos * scale, x * scale, y * scale);
+  }
+  function paintHaze(g, build) {
+    const { R, cx, cy, time, look } = state;
+    // Reset paint state first so a repaint never depends on what the previous one left behind.
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.fillStyle = "#080d18";
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "lighter";
+    stamp(fog[0], cx, cy, state.w * 0.95, state.h * 0.93, look.wash, g);
+    stamp(fog[3], cx + R * 0.36, cy - R * 0.18, R * 1.25, R * 0.65, 0.12 * look.gas, g);
     // The core glows behind the gate, then behind the portrait: the visitor always enters at its light.
     const squash = look.lean / COVER.lean;
-    c.save();
-    c.translate(cx, cy);
-    c.rotate(-0.31);
-    stamp(fog[2], 0, 0, R * 1.05, R * 0.56 * squash, 0.4 * build * look.glow);
-    stamp(fog[4], 0, 0, R * 0.7, R * 0.36 * squash, 0.6 * build * look.glow);
-    stamp(fog[4], 0, 0, R * 0.42, R * 0.2 * squash, 0.75 * build * look.glow);
-    c.restore();
+    aim(g, cx, cy, -0.31);
+    stamp(fog[2], 0, 0, R * 1.05, R * 0.56 * squash, 0.4 * build * look.glow, g);
+    stamp(fog[4], 0, 0, R * 0.7, R * 0.36 * squash, 0.6 * build * look.glow, g);
+    stamp(fog[4], 0, 0, R * 0.42, R * 0.2 * squash, 0.75 * build * look.glow, g);
     for (let i = 0; i < (compact ? 99 : clouds.length); i++) {
       const p = clouds[i],
         u = frac(p.u + time * 0.0053),
@@ -213,16 +221,13 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
       const x = xy.x,
         y = xy.y;
       project(p.arm, u + 0.009, p.v, p.z, p.j, p.phase);
-      c.save();
-      c.translate(x, y);
-      c.rotate(Math.atan2(xy.y - y, xy.x - x));
+      aim(g, x, y, Math.atan2(xy.y - y, xy.x - x));
       const alpha = p.alpha * life * (0.48 + 0.65 * build) * look.gas;
-      stamp(fog[p.ink], 0, 0, s * 1.48, s * 0.68, alpha);
-      stamp(fog[p.ink], s * 0.18, s * 0.06, s * 0.69, s * 0.26, alpha * 0.5);
-      c.restore();
+      stamp(fog[p.ink], 0, 0, s * 1.48, s * 0.68, alpha, g);
+      stamp(fog[p.ink], s * 0.18, s * 0.06, s * 0.69, s * 0.26, alpha * 0.5, g);
     }
     // Dust lanes absorb light, so they are painted over the gas and under the stars.
-    c.globalCompositeOperation = "source-over";
+    g.globalCompositeOperation = "source-over";
     for (let i = 0; i < (compact ? 48 : lanes.length); i++) {
       const p = lanes[i],
         u = frac(p.u + time * 0.0053),
@@ -232,14 +237,44 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
       const x = xy.x,
         y = xy.y;
       project(p.arm, u + 0.012, p.v, p.z, p.j, p.phase);
-      c.save();
-      c.translate(x, y);
-      c.rotate(Math.atan2(xy.y - y, xy.x - x));
-      stamp(shade, 0, 0, s * 2.1, s * 0.62, p.alpha * life * build * look.dust);
-      c.restore();
+      aim(g, x, y, Math.atan2(xy.y - y, xy.x - x));
+      stamp(shade, 0, 0, s * 2.1, s * 0.62, p.alpha * life * build * look.dust, g);
+    }
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+  function drawGalaxy() {
+    if (!w || !h) return;
+    place();
+    const { R, cx, cy, time, look } = state,
+      build = ease(state.formed / DURATION);
+    const key = [w, h, ratio, state.pose, state.blend, state.R, state.cx, state.cy, state.x, state.y, state.formed < DURATION].join();
+    if (hc) {
+      if (key !== hazeKey || state.formed < DURATION || Math.abs(time - hazeTime) >= 0.05) {
+        scale = ratio * 0.5;
+        paintHaze(hc, build);
+        hazeKey = key;
+        hazeTime = time;
+      }
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.globalCompositeOperation = "source-over";
+      c.globalAlpha = 1;
+      c.drawImage(haze, 0, 0, w, h);
+    } else {
+      scale = ratio;
+      paintHaze(c, build);
+    }
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < (compact ? 91 : fieldStars.length); i++) {
+      const s = fieldStars[i],
+        x = state.x + frac(s.x + time * (0.00032 + 0.00079 * s.z)) * state.w,
+        y = state.y + s.y * state.h + 1.4 * Math.sin(s.p + time * 0.21);
+      c.fillStyle = i % 9 ? "#b6ccea" : "#d6c9e6";
+      c.globalAlpha = look.sky * (0.13 + s.z * 0.38) * (0.7 + 0.3 * Math.sin(time * 0.8 + s.p * 3));
+      c.fillRect(x, y, 0.5 + s.z * 0.68, 0.5 + s.z * 0.68);
     }
     c.globalCompositeOperation = "lighter";
-    for (let i = 0; i < (compact ? 430 : bulge.length); i++) {
+    for (let i = 0, nb = Math.round((compact ? 430 : bulge.length) * quality); i < nb; i++) {
       const p = bulge[i];
       core(p);
       const a = p.shine * build * look.glow * (0.8 + 0.2 * Math.sin(time * 0.6 + p.phase)) * (0.82 + 0.18 * xy.depth);
@@ -249,7 +284,7 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
     }
     // The menu keeps a thinner disk: stars past the kept share fade out by index, an even veil.
     const n = compact ? COMPACT_STARS : stars.length,
-      limit = look.keep * (n + FEATHER),
+      limit = look.keep * quality * (n + FEATHER),
       kept = Math.min(n, Math.ceil(limit));
     for (let i = 0; i < kept; i++) {
       const p = stars[i],
@@ -281,7 +316,8 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
     }
     // Streaks are comets: a bright head that thins into its own wake along the arm.
     c.lineCap = "round";
-    for (let i = 0; i < (compact ? 24 : filaments.length); i++) {
+    const comets = look.comets > 0.001 ? Math.round((compact ? 24 : filaments.length) * quality) : 0;
+    for (let i = 0; i < comets; i++) {
       const p = filaments[i],
         head = frac(p.u + time * p.speed),
         tail = 0.035 + 0.92 * head,
@@ -320,13 +356,26 @@ export function createGalaxy(output, { frame = frames.entry, rest = 0, assembled
       own = { x: 0, y: 0, w, h, ...frame(w, h, compact) };
       output.width = Math.round(w * ratio);
       output.height = Math.round(h * ratio);
+      haze.width = Math.max(1, Math.round(w * ratio * 0.5));
+      haze.height = Math.max(1, Math.round(h * ratio * 0.5));
+      hazeKey = "";
     },
     draw(dt, still) {
       if (!state.frozen) {
         state.time += dt;
         state.formed = still ? DURATION : Math.min(DURATION, state.formed + dt);
       }
+      const start = performance.now();
       drawGalaxy();
+      if (dt > 0) {
+        // About a second and a half over budget sheds a quarter of the stars, down to half; easing hides the change.
+        slow = performance.now() - start > 9 ? slow + 1 : Math.max(0, slow - 1);
+        if (slow > 90 && target > 0.5) {
+          target = Math.max(0.5, target * 0.75);
+          slow = 0;
+        }
+        quality += (target - quality) * Math.min(1, dt * 1.5);
+      }
     },
   };
 }
