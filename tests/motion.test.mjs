@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createMotion } from '../src/scripts/motion';
+import { createMotion, isMotionPaused } from '../src/scripts/motion';
 
 test('motion freezes on pause, reduced motion, invisibility and page exit; resuming never catches up', () => {
     const replaced = [];
@@ -27,11 +27,15 @@ test('motion freezes on pause, reduced motion, invisibility and page exit; resum
             constructor(fn) { visibility = value => fn([{ isIntersecting: value }]); }
             observe() {} disconnect() {}
         });
-        const button = Object.assign(new EventTarget(), { hidden: true, setAttribute() {} });
+        const changes = [];
+        doc.addEventListener('portfolio:motionchange', e => changes.push(e.detail.paused));
+        const button = Object.assign(new EventTarget(), { hidden: true, dataset: {}, setAttribute() {} });
         const motion = createMotion({ getBoundingClientRect: () => ({width: 240, height: 160}) }, {
             draw: (dt, reduced) => draws.push([dt, reduced]), resize: (...args) => sizes.push(args), pauseButton: button,
         });
         expect(draws[0]).toEqual([0, false]);
+        expect(isMotionPaused()).toBe(false);
+        expect(button.dataset.motionState).toBe('playing');
         expect(sizes[0][0]).toBe(240);
         expect(sizes[0][2]).toBeLessThanOrEqual(1.6);
         trigger(100); trigger(165);
@@ -39,7 +43,10 @@ test('motion freezes on pause, reduced motion, invisibility and page exit; resum
         button.dispatchEvent(new Event('click'));
         expect(motion.paused).toBe(true); expect(frames.size).toBe(0);
         expect(button.textContent).toBe('Reanudar');
+        expect(button.dataset.motionState).toBe('paused');
+        expect(isMotionPaused()).toBe(true);
         motion.setPaused(false);
+        expect(changes).toEqual([true, false]);
         trigger(15000); trigger(15050);
         expect(draws.at(-1)[0]).toBeCloseTo(.05, 2);
         visibility(false); expect(frames.size).toBe(0);
@@ -53,6 +60,10 @@ test('motion freezes on pause, reduced motion, invisibility and page exit; resum
         media.matches = false; media.dispatchEvent(new Event('change'));
         win.dispatchEvent(new Event('pagehide')); expect(frames.size).toBe(0);
         win.dispatchEvent(new Event('pageshow')); expect(frames.size).toBe(1);
+        sessionStorage.setItem = () => { throw new Error('Storage unavailable'); };
+        motion.setPaused(true);
+        expect(isMotionPaused()).toBe(true);
+        motion.setPaused(false);
         motion.dispose(); motion.render(); expect(frames.size).toBe(0);
         expect(button.hidden).toBe(true);
     } finally {

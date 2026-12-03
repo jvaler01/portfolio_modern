@@ -5,14 +5,22 @@ interface MotionOptions {
 }
 
 const pauseKey = 'portfolio.motion.paused';
+let pagePaused = false, storageBlocked = false;
 function storedPause(fallback: boolean) {
-    try { return sessionStorage.getItem(pauseKey) === '1'; } catch { return fallback; }
+    if (storageBlocked) return fallback;
+    try {
+        const value = sessionStorage.getItem(pauseKey);
+        return value == null ? fallback : value === '1';
+    } catch { return fallback; }
 }
+
+/** Navigation and artwork share the same preference, even if the storage API is blocked. */
+export function isMotionPaused() { return storedPause(pagePaused); }
 
 /** One clock per artwork. Time belongs to the scene, not to the wall clock. */
 export function createMotion(element: HTMLElement, { draw, resize, pauseButton }: MotionOptions) {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let paused = storedPause(false), inView = true, activePage = true, disposed = false;
+    let paused = isMotionPaused(), inView = true, activePage = true, disposed = false;
     let width = 0, height = 0, ratio = 0, frame = 0, previous: number | undefined;
     const reduced = () => preference.matches;
     const visible = () => !disposed && activePage && inView &&
@@ -53,12 +61,14 @@ export function createMotion(element: HTMLElement, { draw, resize, pauseButton }
     function updateControl() {
         if (!pauseButton) return;
         pauseButton.hidden = disposed || reduced();
+        pauseButton.dataset.motionState = paused ? 'paused' : 'playing';
         pauseButton.textContent = paused ? 'Reanudar' : 'Pausar';
     }
     function setPaused(value: boolean) {
-        paused = value;
-        try { sessionStorage.setItem(pauseKey, value ? '1' : '0'); } catch { /* Optional preference. */ }
+        pagePaused = paused = value;
+        try { sessionStorage.setItem(pauseKey, value ? '1' : '0'); } catch { storageBlocked = true; }
         updateControl(); schedule();
+        document.dispatchEvent(new CustomEvent('portfolio:motionchange', { detail: { paused } }));
     }
     function toggle() { setPaused(!paused); }
     function refresh() { updateControl(); render(); schedule(); }
