@@ -109,6 +109,11 @@ test("only a click between the cover and the menu carries a fresh, well-formed g
   const u = storage();
   expect(saveGalaxy(u, home, experience, toward, 1000)).toBe(true);
   expect(consumeGalaxy(u, home, experience, "navigate", 1001)).toEqual(toward);
+  for (const type of ["reload", "back_forward"]) {
+    const v = storage();
+    saveGalaxy(v, home, experience, toward, 1000);
+    expect(consumeGalaxy(v, home, experience, type, 1001)).toBeNull();
+  }
   for (const broken of [{...packet, pose: 2.2}, {...packet, pose: -.1}, {...packet, time: NaN}, {...packet, frame: {...packet.frame, R: 0}},
     {...packet, frame: undefined}, {...packet, formed: -1}]) {
     const t = storage();

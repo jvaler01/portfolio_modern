@@ -3,6 +3,7 @@ import { galaxyArrival, landingIn, liveScenes, POSES } from '../transit/crossing
 import { createGalaxy, frames } from '../entry/galaxy.js';
 import { createMotion } from '../motion';
 import { createDish } from './dish.js';
+import { fitGround } from './ground.js';
 import { bindStages, initialStage } from './stages';
 
 export function initExperience(root: HTMLElement) {
@@ -29,7 +30,8 @@ export function initExperience(root: HTMLElement) {
         arrival: crossing && landingIn(sky, crossing),
     });
     let ratio = 1;
-    const fitGround = () => ground?.resize(sky!.clientWidth, sky!.clientHeight, ratio);
+    let motion: ReturnType<typeof createMotion> | undefined;
+    const fit = fitGround(ground, sky, () => !!motion && (motion.paused || motion.reduced));
     // The dish's canvas spans the first screen around its field, so crossing stars stay visible wherever they are.
     function frame() {
         const box = field!.getBoundingClientRect();
@@ -37,42 +39,43 @@ export function initExperience(root: HTMLElement) {
         Object.assign(canvas!.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
         return { x, y, w, h };
     }
-    const motion = createMotion(field, {
+    const scene = createMotion(field, {
         pauseButton: pause,
         fps: 60,
         resize(width, height, pixelRatio) {
             ratio = pixelRatio;
             dish.resize(width, height, pixelRatio, frame());
-            fitGround();
+            fit(ratio);
         },
         draw(dt, still) {
             ground?.draw(dt, still);
             dish.draw(dt, still);
         },
     });
+    motion = scene;
     // The sky spans the viewport, which can change without the dish's field changing size.
     addEventListener('resize', () => {
         dish.resize(field.clientWidth, field.clientHeight, ratio, frame());
-        fitGround();
-        motion.render();
+        fit(ratio);
+        scene.render();
     });
     // Arriving through the galaxy crossing, the menu's own stars build the dish; any other arrival shows it settled.
     const stars = arrivalPoints();
     if (crossing && stars) {
         dish.arrive(stars.map(([x, y, ink]: number[]) => [x * innerWidth, y * innerHeight, ink]));
-        motion.render();
-    } else if (motion.paused || stars) { ground?.draw(0, true); dish.draw(0, true); }
+        scene.render();
+    } else if (scene.paused || stars) { ground?.draw(0, true); dish.draw(0, true); }
     liveScenes.set(field, { carriers: () => dish.carriers() });
     bindStages(buttons, panels, index => {
-        dish.select(index, motion.paused || motion.reduced);
+        dish.select(index, scene.paused || scene.reduced);
         canvas.setAttribute('aria-label', 'Antena orientada hacia ' + buttons[index].getAttribute('aria-label'));
-        motion.render();
+        scene.render();
     });
     replay.addEventListener('click', () => {
-        if (motion.reduced) return;
+        if (scene.reduced) return;
         dish.replay();
-        motion.setPaused(false);
-        motion.render();
+        scene.setPaused(false);
+        scene.render();
     });
     rail.hidden = playback.hidden = false;
     canvas.hidden = false;
