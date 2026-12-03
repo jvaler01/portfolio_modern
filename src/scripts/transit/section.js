@@ -51,25 +51,42 @@ export function mountSection({ page, field, canvas, scene, pauseButton }) {
     Object.assign(canvas.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
     return { x, y, w, h };
   }
+  // The scene canvas spans the page's usable width, which changes when a vertical scrollbar comes or goes even though
+  // neither the field nor the window resizes. Refit whenever the canvas's place changes, and only then: a resize
+  // clears the canvas.
+  let placed = "";
+  const fieldSize = () => {
+    const box = field.getBoundingClientRect();
+    return [Math.round(box.width), Math.round(box.height)];
+  };
+  function place(width, height) {
+    const spot = frame(),
+      key = [spot.x, spot.y, spot.w, spot.h, width, height, ratio].join();
+    if (key === placed) return false;
+    placed = key;
+    scene.resize(width, height, ratio, spot);
+    fit(ratio);
+    return true;
+  }
   motion = createMotion(field, {
     pauseButton,
     fps: 60,
     resize(width, height, pixelRatio) {
       ratio = pixelRatio;
-      scene.resize(width, height, pixelRatio, frame());
-      fit(ratio);
+      place(width, height);
     },
     draw(dt, still) {
       ground?.draw(dt, still);
       scene.draw(dt, still);
     },
   });
-  // The sky spans the viewport, which can change without the scene's field changing size.
-  addEventListener("resize", () => {
-    scene.resize(field.clientWidth, field.clientHeight, ratio, frame());
+  const refit = () => {
+    if (place(...fieldSize())) motion.render();
+    // The sky spans the viewport, which can change without the scene's field changing size.
     fit(ratio);
-    motion.render();
-  });
+  };
+  addEventListener("resize", refit);
+  new ResizeObserver(refit).observe(document.documentElement);
   const stars = arrivalPoints();
   if (crossing && stars) {
     scene.arrive(stars.map(([x, y, ink]) => [x * innerWidth, y * innerHeight, ink]));
