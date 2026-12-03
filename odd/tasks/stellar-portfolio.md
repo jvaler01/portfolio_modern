@@ -12,11 +12,11 @@ Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile bro
 
 ## Tasks
 - T1 · S1/S6 · inline · complete · `112fab0` — native layout and motion controller; focused RED → 1 pass, 18 assertions.
-- T2 · S2 · delegated parallel · implemented · `b85cb77` — 4 focused tests pass. Risk: item 4 (native navigation after the 460 ms crossing); final independent browser verification in T6.
+- T2 · S2 · delegated parallel · complete · `b85cb77` — arriving menu, keyboard entry and real history verified on the built site; 4 focused tests pass.
 - T3 · S3 · delegated parallel · complete · `6b1f8c5` — six real stage records and antenna pointing angles; 3 focused tests pass.
 - T4 · S4 · delegated parallel · complete · `95e70e5` — projected logo atlas and three complete inventories; 2 focused tests pass.
 - T5 · S5 · inline alongside independent workers · complete · `77256e9` — original pixels reconstruct without camera motion; RED → 2 passing tests.
-- T6 · S1/S6 · parent integration + independent verifier · in progress · production build, full suite, visual and history-navigation checks.
+- T6 · S1/S6 · parent integration + independent build/suite · complete · `4205c79` / `57198c4` — production build, viewport and navigation checks, fallback regressions.
 
 ## Log
 - L1: Monta este nuevo portfolio en una rama nueva
@@ -26,3 +26,5 @@ Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile bro
 - L5: The entry deadline is independent of requestAnimationFrame; both the ordinary anchor and the already-assembled menu are retained. The gateway unit includes both routes because its arrival state connects them. RDD is globally disabled; no native review started.
 - L6: Antenna controls, chronology and static posters are local. Each art unit keeps its scene geometry, assets and tests together; fidelity to the selected studies takes priority over an artificial line cut.
 - L7: All three isolated writer scopes matched their handoff. The parent repeated all nine delegated tests together (142 assertions); the five new routes share the same motion controller, with no external renderer or asset service.
+- L8: Independent isolated build produced five pages, with 17 tests passing at 4205c79. Its separate headless browser could not launch. The parent instead opened the same built output in the Codex browser and verified all five routes at 320×740 and 1280×800, with no horizontal overflow. Enter via keyboard, browser Back/Forward, formed arrival, manual pause across documents, all six career stations, 26 technology selections and replay of the actual portrait worked. The browser exposed no OS reduced-motion override; the clock and native gate behavior for that preference are covered by deterministic tests.
+- L9: The parent removed two unused callback parameters and added two script-independent output regressions (RED on old dist, GREEN on the integrated build). Final local `bun run build` → 5 pages, 0 errors/warnings/hints; `bun test` → 19/19, 203 assertions. Risk: item 4 (entry timeout vs history) covered by simulation and live back/forward. RDD remains off. The reference branches were unchanged; no push, PR or deployment.
