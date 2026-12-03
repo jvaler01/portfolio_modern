@@ -37,7 +37,8 @@ const destinations = [
 <style>
   /* The galaxy is the whole page, as on the cover; the links and the name rest on it. */
   .menu-page {
-    position: relative; min-height: 100svh;
+    /* Orbits drawn around the edge links must never widen the page. */
+    position: relative; min-height: 100svh; overflow: clip;
     color: #f3f2ff; background: var(--background);
   }
   .map { position: absolute; inset: 0; }
@@ -99,6 +100,7 @@ const destinations = [
       gap: .25rem .6rem; padding: 0 1rem;
     }
     nav a:nth-child(n) { justify-self: stretch; align-self: stretch; font-size: 1.06rem; padding-inline: .7em; }
+    nav a::after { inset: -.15em -.3em; }
   }
   @media (max-width: 23rem) {
     nav { padding-inline: .75rem; gap: .4rem; }
