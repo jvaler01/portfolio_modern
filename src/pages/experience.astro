@@ -1,187 +1,90 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Card from '../components/Card.astro';
-import Button from '../components/Button.astro';
-import { experienceData } from '../utils/data/experienceData';
-import type { experienceDataModel } from '../utils/models/experienceModel';
-import StarsBackground from '../components/StarsBackground.astro';
+import { careerStages } from '../scripts/experience/records';
 ---
-
-<Layout title="Jorge Valero Martin | Experience" >
-  <section class="experience">
-    <h1>Experiencia</h1>
-    <div class="wrapper">
-      <div class="timeline_container" id="timeline_container">
-        
-        {
-          experienceData.map((experienceItem: experienceDataModel, index) => {
-            if(index % 2 === 0) {
-              return (
-                <div class="item">
-                  <h3 class="hidden_date">{experienceItem.date}</h3>
-                  <Card full_height={true} body={''} title={experienceItem.company}>
-                    <div slot="custom-body" class="card_custom_content">
-                      <h3>{experienceItem.position}</h3>
-                      {
-                        experienceItem.content.map((contentItem) => {
-                          return (
-                            <ul>
-                              <li><span class="content_project">{contentItem.project}: </span>{contentItem.content}</li>
-                            </ul>
-                          )
-                        })
-                      }
+<Layout title="Experiencia | Jorge Valero Martin" description="Trayectoria profesional de Jorge Valero Martin: etapas, responsabilidades y proyectos de desarrollo de software.">
+    <main class="page-shell experience-page" data-scene="experience">
+        <header class="section-head">
+            <h1>Experiencia</h1>
+            <a class="back-link" href="/home">Atrás</a>
+        </header>
+        <div class="dish-field">
+            <picture class="dish-poster"><source media="(max-width: 36rem)" srcset="/images/scenes/experience/antenna-mobile.webp" />
+                <img src="/images/scenes/experience/antenna.webp"
+                 alt="Antena parabólica de partículas violetas y filamentos azules orientada hacia una de seis balizas." width="1100" height="420" /></picture>
+            <canvas hidden role="img"></canvas>
+            <div class="dish-playback" hidden>
+                <button class="scene-control" data-pause type="button" hidden>Pausar</button>
+                <button class="scene-control" data-replay type="button">Repetir entrada</button>
+            </div>
+        </div>
+        <div class="career-log">
+            <ol class="career-rail" aria-label="Etapas profesionales en orden cronológico" hidden>
+                {careerStages.map(({ entry, start, month, year }, i) => <li>
+                    <button type="button" data-station data-start={start} aria-controls={'career-' + i}
+                        aria-label={start + ', ' + entry.company + ', ' + entry.position}>
+                        <span>{month}</span> {year}
+                    </button>
+                </li>)}
+            </ol>
+            {careerStages.map(({ entry }, index) => (
+                <article class="career-record" id={'career-' + index} data-record aria-labelledby={'company-' + index}>
+                    <div class="record-head">
+                        <div>
+                            <h2 id={'company-' + index}>{entry.company}</h2>
+                            <p class="role">{entry.position}</p>
+                        </div>
+                        <p class="period">{entry.date}</p>
                     </div>
-                  </Card>
-                </div>
-                <div class="item item_start item_date">
-                  <h3>{experienceItem.date}</h3>
-                </div>
-              )
-            }else{
-              return (
-                <div class="item item_date">
-                  <h3>{experienceItem.date}</h3>
-                </div>
-                <div class="item item_start">
-                  <h3 class="hidden_date">{experienceItem.date}</h3>
-                  <Card full_height={false} body={''} title={experienceItem.company}>
-                    <div slot="custom-body" class="card_custom_content">
-                      <h3>{experienceItem.position}</h3>
-                      {
-                        experienceItem.content.map((contentItem) => {
-                          return (
-                            <ul>
-                              <li><span class="content_project">{contentItem.project}: </span>{contentItem.content}</li>
-                            </ul>
-                          )
-                        })
-                      }
+                    <div class="projects">
+                        {entry.content.map(item => (
+                            <section class="project"><h3>{item.project}</h3><p>{item.content}</p></section>
+                        ))}
                     </div>
-                  </Card>
-                </div>
-              )
-            }
-          })
-        }
-      </div>
-      <div class="back_button" transition:name="back_button">
-        <Button text='Atrás' href='/home'></Button>
-      </div>
-    </div>
-  </section>
-  <StarsBackground></StarsBackground>
+                </article>
+            ))}
+        </div>
+    </main>
 </Layout>
-<style>
-  .experience {
-    color: var(--primary_text);
-    padding: 100px;
-    height: 100%;
-    width: 100%;
-    max-width: 1440px;
-    margin: 0 auto;
-  }
-  .wrapper {
-    margin-top: 25px;
-    height: 100%;
-  }
-  .timeline_container {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 50px;
-    /* counter-reset: section; */
-  }
-  .item {
-    display: grid;
-    justify-content: end;
-  }
-  .item::before {
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1em;
-    height: 1em;
-    background-color: var(--background);
-    border: 2px solid var(--border);
-    border-radius: 50%;
-    position: absolute;
-    /* counter-increment: section;
-    content: counter(section); */
-    content: '';
-    left: 50%;
-    transform: translateX(-42%);
-  }
-  .item_start {
-    justify-content: start;
-  }
-  #timeline_container {
-    position: relative;
-    padding: 2em 0;
-    padding-bottom: 100px;
-    margin-top: 2em;
-    margin-bottom: 2em;
-  }
 
-  #timeline_container::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 50%;
-    height: 100%;
-    width: 4px;
-    background: var(--border);
-  }
-  .hidden_date {
-    margin-bottom: 15px;
-    display: none;
-  }
-  .content_project {
-    font-weight: bold;
-  }
-  .card_custom_content h3{
-    margin-bottom: 13px;
-  }
-  .card_custom_content ul{
-    padding: 15px;
-  }
-  .card_custom_content span{
-    color: var(--title_text);
-  }
-  .back_button {
-    position: fixed;
-    right: 15px;
-    bottom: 15px;
-  }
-  @media only screen and (max-width: 900px) {
-    .experience{
-        padding: 80px 50px;
+<script>
+    import { initExperience } from '../scripts/experience/init';
+    const root = document.querySelector<HTMLElement>('[data-scene="experience"]');
+    if (root) initExperience(root);
+</script>
+
+<style>
+    .experience-page { --dish-night: #090c19; --dish-rule: #3b3650; --dish-text: #f4eefb; --dish-muted: #bab8ce; color: var(--dish-text); padding-block: clamp(1rem, 4vw, 3rem) 4rem; }
+    .section-head { padding-bottom: clamp(.85rem, 2vw, 1.65rem); }
+    .section-head h1 { font-weight: normal; font-size: clamp(2.15rem, 4.7vw, 4rem); line-height: 1.06; letter-spacing: -.035em; }
+    .dish-field { position: relative; isolation: isolate; overflow: hidden; background: var(--dish-night); height: clamp(17.5rem, 34vw, 27rem); }
+    .dish-field canvas, .dish-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+    .dish-poster img { width: 100%; height: 100%; object-fit: contain; }
+    [data-ready] .dish-poster, [hidden] { display: none !important; }
+    .dish-playback { position: absolute; right: clamp(.5rem, 2.8vw, 2rem); bottom: .4rem; display: flex; gap: .55rem; }
+    .career-log { max-width: 66rem; margin-inline: auto; }
+    .career-rail { position: relative; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin: .25rem 0 1.1rem; padding: 0; list-style: none; }
+    .career-rail::before { content: ''; position: absolute; top: .85rem; left: 8.33%; right: 8.33%; height: 1px; background: var(--dish-rule); }
+    .career-rail button { position: relative; width: 100%; min-height: 3.25rem; padding: 1.55rem 0 .45rem; color: var(--dish-muted); background: transparent; border: 0; cursor: pointer; font: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .career-rail button::before { content: ''; position: absolute; left: 50%; top: .85rem; width: .43rem; height: .43rem; transform: translate(-50%, -50%); border: 1px solid #9692ad; border-radius: 50%; background: var(--dish-night); }
+    .career-rail button:hover, .career-rail button[aria-pressed=true] { color: #fff; }
+    .career-rail button:hover { text-decoration: underline; text-underline-offset: .22em; }
+    .career-rail button[aria-pressed=true]::before { width: .58rem; height: .58rem; transform: translate(-50%, -50%) rotate(45deg); border: 2px solid #d38aff; border-radius: 1px; background: #fbe7ff; }
+    .career-record { border-top: 1px solid var(--dish-rule); padding: clamp(1.35rem, 3vw, 2.4rem) 0; overflow-wrap: anywhere; }
+    .record-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; }
+    .record-head h2 { font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -.025em; line-height: 1.1; font-weight: normal; }
+    .role { margin-top: .35rem; color: #dfd9ec; font-size: 1.1rem; }
+    .period { color: var(--dish-muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
+    .projects { margin-top: 1.65rem; max-width: 72ch; }
+    .project + .project { margin-top: 1.25rem; }
+    .project h3 { margin-bottom: .22rem; color: #ded0fb; font-size: 1.04rem; }
+    .project p { font-size: 1rem; line-height: 1.55; color: #c9c8d8; }
+    @media (max-width: 36rem) {
+        .record-head { display: block; }
+        .period { margin-top: .55rem; }
+        .career-rail button { font-size: .82rem; }
+        .career-rail button span { display: block; }
+        .dish-field { height: clamp(14rem, 55vw, 18rem); }
     }
-    .timeline_container {
-      grid-template-columns: 1fr;
-    }
-    #timeline_container::before {
-      left: 0;
-    }
-    .item {
-      margin-left: 25px;
-    }
-    .item::before {
-      left: 0;
-      transform: translateX(-42%);
-    }
-    .hidden_date {
-      margin-bottom: 15px;
-      display: block;
-    }
-    .item_date {
-      display: none;
-    }
-    .back_button {
-      position: fixed;
-      right: 15px;
-      top: 15px;
-    }
-  }
+    @media (prefers-reduced-motion: reduce) { .dish-playback { display: none; } }
 </style>
