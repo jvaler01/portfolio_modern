@@ -8,12 +8,12 @@ import { careerStages } from '../scripts/experience/records';
             <h1>Experiencia</h1>
             <a class="back-link" href="/home">Atrás</a>
         </header>
-        <div class="dish-field">
+        <div class="dish-field" data-transit-field>
             <picture class="dish-poster"><source media="(max-width: 36rem)" srcset="/images/scenes/experience/antenna-mobile.webp" />
                 <img src="/images/scenes/experience/antenna.webp"
                  alt="Antena parabólica de partículas violetas y filamentos azules orientada hacia una de seis balizas." width="1100" height="420" /></picture>
             <canvas hidden role="img"></canvas>
-            <div class="dish-playback" hidden>
+            <div class="dish-playback instrument-bank" hidden>
                 <button class="scene-control" data-pause type="button" hidden>Pausar</button>
                 <button class="scene-control" data-replay type="button">Repetir entrada</button>
             </div>
@@ -54,22 +54,29 @@ import { careerStages } from '../scripts/experience/records';
 </script>
 
 <style>
-    .experience-page { --dish-night: #090c19; --dish-rule: #3b3650; --dish-text: #f4eefb; --dish-muted: #bab8ce; color: var(--dish-text); padding-block: clamp(1rem, 4vw, 3rem) 4rem; }
-    .section-head { padding-bottom: clamp(.85rem, 2vw, 1.65rem); }
-    .section-head h1 { font-weight: normal; font-size: clamp(2.15rem, 4.7vw, 4rem); line-height: 1.06; letter-spacing: -.035em; }
+    .experience-page { --dish-night: #090c19; --dish-rule: #3b3650; --dish-text: #f4eefb; --dish-muted: #bab8ce; color: var(--dish-text); }
     .dish-field { position: relative; isolation: isolate; overflow: hidden; background: var(--dish-night); height: clamp(17.5rem, 34vw, 27rem); }
     .dish-field canvas, .dish-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
     .dish-poster img { width: 100%; height: 100%; object-fit: contain; }
     [data-ready] .dish-poster, [hidden] { display: none !important; }
-    .dish-playback { position: absolute; right: clamp(.5rem, 2.8vw, 2rem); bottom: .4rem; display: flex; gap: .55rem; }
     .career-log { max-width: 66rem; margin-inline: auto; }
-    .career-rail { position: relative; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin: .25rem 0 1.1rem; padding: 0; list-style: none; }
-    .career-rail::before { content: ''; position: absolute; top: .85rem; left: 8.33%; right: 8.33%; height: 1px; background: var(--dish-rule); }
-    .career-rail button { position: relative; width: 100%; min-height: 3.25rem; padding: 1.55rem 0 .45rem; color: var(--dish-muted); background: transparent; border: 0; cursor: pointer; font: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; }
-    .career-rail button::before { content: ''; position: absolute; left: 50%; top: .85rem; width: .43rem; height: .43rem; transform: translate(-50%, -50%); border: 1px solid #9692ad; border-radius: 50%; background: var(--dish-night); }
-    .career-rail button:hover, .career-rail button[aria-pressed=true] { color: #fff; }
-    .career-rail button:hover { text-decoration: underline; text-underline-offset: .22em; }
-    .career-rail button[aria-pressed=true]::before { width: .58rem; height: .58rem; transform: translate(-50%, -50%) rotate(45deg); border: 2px solid #d38aff; border-radius: 1px; background: #fbe7ff; }
+    .career-rail { position: relative; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin: .6rem 0 1.1rem; padding: 0; list-style: none; }
+    .career-rail::before { content: ''; position: absolute; top: .85rem; left: 8.33%; right: 8.33%; height: 1px; background: var(--instrument-line); }
+    .career-rail button {
+        position: relative; width: 100%; min-height: 3.25rem; padding: 1.65rem 0 .45rem;
+        color: var(--dish-muted); background: transparent; border: 0; font-size: .96rem; font-variant-numeric: tabular-nums;
+    }
+    .career-rail button::before {
+        content: ''; position: absolute; left: 50%; top: .85rem; width: .44rem; height: .44rem;
+        transform: translate(-50%, -50%); border: 1px solid #ac9fbe; border-radius: 50%; background: var(--dish-night);
+    }
+    .career-rail button:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
+    .career-rail button:active { translate: 0 1px; }
+    .career-rail button[aria-pressed=true] { color: #eed9ff; font-weight: 700; }
+    .career-rail button[aria-pressed=true]::before {
+        width: .53rem; height: .53rem; transform: translate(-50%, -50%) rotate(45deg);
+        border: 0; border-radius: 0; outline: 1px solid #aa8fbf; outline-offset: 3px; background: #e6c6ff;
+    }
     .career-record { border-top: 1px solid var(--dish-rule); padding: clamp(1.35rem, 3vw, 2.4rem) 0; overflow-wrap: anywhere; }
     .record-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; }
     .record-head h2 { font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -.025em; line-height: 1.1; font-weight: normal; }

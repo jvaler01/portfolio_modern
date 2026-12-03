@@ -9,10 +9,10 @@ import { families } from '../utils/data/technologiesData';
       <h1>Tecnologías</h1>
       <a class="back-link" href="/home">Atrás</a>
     </header>
-    <div class="chip-field">
+    <div class="chip-field" data-transit-field>
       <img class="chip-fallback" src="/images/scenes/technologies/chip.webp" width="1280" height="510" alt="Un microchip en perspectiva con el logotipo de Angular grabado en el núcleo." />
       <canvas hidden role="img" aria-label="Microchip de partículas con el logotipo de Angular grabado en el núcleo."></canvas>
-      <div class="motion-controls">
+      <div class="motion-controls instrument-bank">
         <button type="button" class="scene-control" data-scene-pause hidden>Pausar</button>
         <button type="button" class="scene-control" data-replay hidden>Repetir entrada</button>
       </div>
@@ -34,11 +34,7 @@ import { families } from '../utils/data/technologiesData';
 </script>
 
 <style>
-  .technologies { --chip-rule:#344662; display:grid; padding-block:clamp(1rem, 3vw, 2.7rem) 2rem; }
-  .section-head, .chip-field { grid-area:1/1; }
-  .section-head { z-index:1; align-self:start; padding:clamp(.65rem,2vw,1.4rem); pointer-events:none; }
-  .section-head h1 { font-size:clamp(2rem,4.1vw,3.8rem); font-weight:400; line-height:1.04; letter-spacing:-.03em; }
-  .back-link { pointer-events:auto; }
+  .technologies { --chip-rule: #344662; }
   .chip-field {
     position: relative; isolation: isolate;
     width: 100%; height: clamp(22rem, 59vh, 39rem);
@@ -46,33 +42,43 @@ import { families } from '../utils/data/technologiesData';
   }
   .chip-field canvas, .chip-fallback { display: block; width: 100%; height: 100%; }
   .chip-fallback { object-fit: contain; }
-  .motion-controls { position: absolute; right: 0.6rem; bottom: 0.25rem; display: flex; align-items: center; gap: .6rem; }
   .inventory { margin-top: 1.1rem; }
   .inventory section { padding-bottom: 1rem; }
-  .inventory h2 { font-size: clamp(1.05rem,2vw,1.3rem); color:#e4eeff; font-weight:400; margin:0; }
-  .inventory ul { list-style:none; display:flex; flex-wrap:wrap; gap:.3rem .6rem; padding:.45rem 0; margin:0; }
-  .inventory li { color:#b9c9e6; }
-  .inventory :global(button) { font:inherit; line-height:1.2; color:inherit; cursor:pointer; }
-  .inventory :global(button:focus-visible) { outline:2px solid #bee6ff; outline-offset:-2px; }
-  [data-enhanced] .inventory { display:grid; grid-template-columns:1fr 1.18fr .81fr; align-items:stretch; }
-  [data-enhanced] .inventory section { display:contents; }
-  [data-enhanced] h2 { grid-row:1; border-block:1px solid var(--chip-rule); }
-  [data-enhanced] h2 :global(button) { position:relative; border:0; width:100%; min-height:3.1rem; height:100%; padding:.6rem; color:#b9c9e6; background:transparent; text-wrap:balance; }
-  [data-enhanced] h2 :global(button[aria-pressed=true]) { color:#f3f7ff; }
-  [data-enhanced] h2 :global(button[aria-pressed=true])::after { content:''; position:absolute; bottom:-1px; left:12%; right:12%; height:2px; background:#86b9ff; }
-  [data-enhanced] ul { grid-row:2; grid-column:1/-1; margin-top:.4rem; }
-  [data-enhanced] li :global(button) { border:0; background:transparent; padding:.4rem .8rem; min-height:44px; }
-  [data-enhanced] li :global(button[aria-pressed=true]) { color:#edf8ff; background:#182d4a; box-shadow:inset 0 -1px #98c6ff; }
-  .inventory :global(button:hover) { color:white; text-decoration:underline; text-underline-offset:.2em; }
+  .inventory h2 { font-size: clamp(1.05rem,2vw,1.3rem); color: #e4eeff; font-weight: 400; }
+  .inventory ul { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .5rem; padding: .55rem 0; margin: 0; }
+  .inventory li { color: #bdcbe1; }
+  [data-enhanced] .inventory { display: grid; grid-template-columns: 1fr 1.15fr .8fr; align-items: stretch; }
+  [data-enhanced] .inventory section { display: contents; }
+  [data-enhanced] h2 { grid-row: 1; border-block: 1px solid var(--chip-rule); }
+  [data-enhanced] ul { grid-row: 2; grid-column: 1/-1; margin-top: .35rem; }
+  .inventory :global(button) {
+    font: inherit; line-height: 1.18; color: inherit; background: transparent; border: 0;
+    min-height: 44px; max-width: 100%; overflow-wrap: anywhere;
+  }
+  .inventory h2 :global(button) { width: 100%; height: 100%; position: relative; padding: .8rem .45rem; text-wrap: balance; }
+  .inventory h2 :global(button[aria-pressed=true]) { color: #eff7ff; background: #142139; }
+  .inventory h2 :global(button[aria-pressed=true])::after {
+    content: ''; position: absolute; bottom: -1px; left: 12%; right: 12%; height: 2px; background: var(--instrument-signal);
+  }
+  .inventory li :global(button) { padding: .45rem .72rem; border: 1px solid var(--instrument-line); border-radius: 2px; }
+  .inventory li :global(button)::before {
+    content: ''; display: inline-block; vertical-align: .12em; width: .38em; height: .38em; margin-right: .55em;
+    border: 1px solid var(--instrument-notch); border-radius: 50%;
+  }
+  .inventory li :global(button[aria-pressed=true]) { color: #f0f7ff; border-color: #92b5d5; background: #1c3049; }
+  .inventory li :global(button[aria-pressed=true])::before {
+    border-color: var(--instrument-signal); background: var(--instrument-signal); border-radius: 0; rotate: 45deg;
+  }
+  .inventory :global(button:is(:hover, :focus-visible)) { color: white; text-decoration: underline; text-underline-offset: .24em; }
+  .inventory :global(button:active) { translate: 0 1px; }
   .chip-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   [hidden] { display:none !important; }
   @media(max-width:600px) {
     .chip-field { height:clamp(16rem,39vh,22rem); }
-    .motion-controls { right:0; }
-    [data-enhanced] h2 { font-size:.96rem; }
-    [data-enhanced] h2 :global(button) { padding:.55rem .2rem; }
+    [data-enhanced] h2 { font-size: .94rem; }
+    .inventory h2 :global(button) { padding: .62rem .2rem; }
     .inventory ul { gap:.15rem .2rem; }
-    [data-enhanced] li :global(button) { padding-inline:.62rem; }
+    .inventory li :global(button) { padding-inline: .5rem; }
   }
   @media(prefers-reduced-motion:reduce) { .motion-controls { display:none; } }
 </style>

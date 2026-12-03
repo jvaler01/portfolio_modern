@@ -4,7 +4,7 @@ import SceneIdentity from '../components/entry/SceneIdentity.astro';
 ---
 <Layout title="Jorge Valero Martín | Portfolio">
   <main class="entry-page">
-    <div class="galaxy" data-scene="entry">
+    <div class="galaxy" data-transit-field data-scene="entry">
       <canvas aria-hidden="true"></canvas>
       <a class="gate" href="/home" referrerpolicy="same-origin">Entrar</a>
     </div>
@@ -33,14 +33,25 @@ import SceneIdentity from '../components/entry/SceneIdentity.astro';
   }
   .gate {
     position: absolute; left: 50%; top: 49%; z-index: 2; transform: translate(-50%, -50%);
-    display: inline-flex; align-items: center; min-height: 55px; padding: .2em .25em .24em;
-    font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1; letter-spacing: -.025em;
-    color: #f5f8ff; text-decoration: none; transition: opacity .16s ease-out;
+    display: inline-flex; align-items: center; justify-content: center; gap: .52em;
+    min-height: 3.65rem; padding: .36em .74em .4em;
+    font-size: clamp(2.15rem, 3.7vw, 3.25rem); line-height: 1; letter-spacing: -.025em;
+    color: #f5f8ff; text-decoration: none; border-block: 1px solid #91b6d5;
+    background: linear-gradient(90deg, #9fbfda 1px, transparent 1px) left top / 100% 30% no-repeat,
+      linear-gradient(-90deg, #9fbfda 1px, transparent 1px) right bottom / 100% 30% no-repeat, #0b1524ed;
+    box-shadow: 0 .4rem 1.4rem #03081360;
+    transition: background-color .16s ease-out;
+  }
+  .gate::before {
+    content: ''; width: .3em; height: .3em; background: var(--instrument-signal);
+    transform: rotate(45deg); outline: 1px solid #738eae; outline-offset: 3px;
   }
   .gate::after {
-    content: ''; position: absolute; left: 21%; right: 21%; bottom: .06em; height: 1px;
-    background: #a9d2fa; transition: transform .2s ease-out, background .2s ease-out;
+    content: ''; width: .68em; height: .68em; background: var(--instrument-signal);
+    mask: var(--icon-back) center / contain no-repeat; transform: rotate(180deg);
+    transition: translate .18s ease-out;
   }
-  .gate:is(:hover, :focus-visible)::after { transform: scaleX(1.34); background: white; }
-  .galaxy[data-opening] .gate { opacity: 0; }
+  .gate:is(:hover, :focus-visible) { background-color: #192f46; border-color: #d3ecff; }
+  .gate:is(:hover, :focus-visible)::after { translate: .12em 0; }
+  .gate:active { scale: .98; transform-origin: 0 0; }
 </style>

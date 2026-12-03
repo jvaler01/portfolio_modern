@@ -17,5 +17,14 @@
 <style>
   .portrait { position:absolute; z-index:1; top:50%; left:50%; transform:translate(-50%, -50%); height:min(32.8425cqw, 33.824cqh); aspect-ratio:480/574; }
   .portrait svg { display:block; width:100%; height:100%; }
+  .portrait:is(:hover, :focus-visible)::after {
+    content: ''; position: absolute; inset: -5px; pointer-events: none;
+    background: linear-gradient(var(--instrument-signal), var(--instrument-signal)) left top / 12px 1px,
+      linear-gradient(var(--instrument-signal), var(--instrument-signal)) left top / 1px 12px,
+      linear-gradient(var(--instrument-signal), var(--instrument-signal)) right bottom / 12px 1px,
+      linear-gradient(var(--instrument-signal), var(--instrument-signal)) right bottom / 1px 12px;
+    background-repeat: no-repeat;
+  }
+  .portrait:active svg { scale: .98; }
   :global([data-formation="assembling"]) .portrait svg { opacity:0; }
 </style>
