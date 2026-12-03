@@ -52,17 +52,22 @@ function dark() {
 }
 
 // Pose 0 is the cover: an inclined, bright disk. Pose 1 is the menu's ground: the same disk face-on, dim and calm.
+// Pose 2 is Experience's ground: face-on and dimmer still, so the dish leads.
 const COVER = { lean: 0.58, bulge: 0.62, thick: 1, light: 1, gas: 1, glow: 1, wash: 0.24, dust: 1, comets: 1, sky: 1, depth: 1, keep: 1 },
-  MENU = { lean: 0.93, bulge: 0.95, thick: 0.45, light: 0.44, gas: 0.5, glow: 0.34, wash: 0.15, dust: 0.7, comets: 0, sky: 0.8, depth: 0.2, keep: 0.5 };
+  MENU = { lean: 0.93, bulge: 0.95, thick: 0.45, light: 0.44, gas: 0.5, glow: 0.34, wash: 0.15, dust: 0.7, comets: 0, sky: 0.8, depth: 0.2, keep: 0.5 },
+  FAR = { lean: 0.93, bulge: 0.95, thick: 0.45, light: 0.26, gas: 0.3, glow: 0.12, wash: 0.08, dust: 0.6, comets: 0, sky: 0.7, depth: 0.2, keep: 0.4 };
 export function poseOf(pose) {
-  const k = clamp(pose), look = {};
-  for (const key in COVER) look[key] = mix(COVER[key], MENU[key], k);
+  const k = Math.max(0, Math.min(2, pose)), look = {};
+  const [from, to, t] = k <= 1 ? [COVER, MENU, k] : [MENU, FAR, k - 1];
+  for (const key in COVER) look[key] = mix(from[key], to[key], t);
   return look;
 }
 // Where each page rests its disk inside its own field.
 export const frames = {
   entry: (w, h, compact) => ({ cx: w * 0.5, cy: h * 0.49, R: compact ? Math.min(w * 0.555, h * 0.82) : Math.min(w * 0.48, h * 0.91) }),
   menu: (w, h, compact) => ({ cx: w * 0.5, cy: h * 0.5, R: compact ? Math.min(w * 0.6, h * 0.56) : Math.min(w * 0.5, h * 0.95) }),
+  // Experience: the disk drifts up and to the right, larger and behind the dish, so it reads as sky rather than subject.
+  experience: (w, h, compact) => ({ cx: w * 0.64, cy: h * 0.3, R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
 };
 
 // The arm shape depends only on (arm, u): tabulate it once instead of a power and three sines per star per frame.

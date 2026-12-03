@@ -24,7 +24,8 @@ export function installTransit() {
   const still = () => isMotionPaused() || reduced.matches;
   let frame = 0, deadline, draw, width, height, crossing = false, wrotePacket = false;
   // The page's one live galaxy, looked up lazily: the page script may register it after this module runs.
-  const galaxy = () => liveGalaxies.get(field.querySelector("canvas"));
+  const sky = () => document.querySelector("canvas[data-galaxy]");
+  const galaxy = () => liveGalaxies.get(sky());
   let inkFree = [];
   function measureInkFree() {
     if (!root.dataset.transit) return;
@@ -130,7 +131,7 @@ export function installTransit() {
     crossing = true;
     live.hold();
     const packet = {pose: exitPose(from, to, 1), time: live.time, formed: live.formed,
-      frame: seal(now, field.getBoundingClientRect(), vw, vh)};
+      frame: seal(now, sky().getBoundingClientRect(), vw, vh)};
     try {
       if (!saveGalaxy(sessionStorage, location.href, href, packet)) { reset(); return false; }
     } catch { reset(); return false; }

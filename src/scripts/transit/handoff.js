@@ -15,9 +15,10 @@ export function isSceneEdge(from, to) {
       ((x === "/home" && Object.hasOwn(profiles, y)) || (y === "/home" && Object.hasOwn(profiles, x)));
   } catch { return false; }
 }
-// The cover and the menu share one live galaxy; only its pose and clock cross between them.
+// The cover, the menu and Experience share one live galaxy; only its pose and clock cross between them.
+const galaxyPages = new Set(["/", "/experience"]);
 export function isGalaxyCrossing(from, to) {
-  return isSceneEdge(from, to) && (route(from) === "/" || route(to) === "/");
+  return isSceneEdge(from, to) && (galaxyPages.has(route(from)) || galaxyPages.has(route(to)));
 }
 
 // Array index is particle identity. Only the small mid-flight constellation crosses documents.
@@ -66,7 +67,7 @@ const orbit = ({points}) => points?.length === COUNT && points.every(p =>
   Number.isInteger(p[2]) && p[2] >= 0 && p[2] <= 0xffffff);
 const within = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 // A pose, a clock and the disk's frame in viewport units: nothing else crosses.
-const galaxy = ({galaxy: g}) => !!g && within(g.pose, 0, 1) && within(g.time, 0, 1e6) && within(g.formed, 0, 60) &&
+const galaxy = ({galaxy: g}) => !!g && within(g.pose, 0, 2) && within(g.time, 0, 1e6) && within(g.formed, 0, 60) &&
   !!g.frame && ["x", "y", "cx", "cy"].every(k => within(g.frame[k], -4, 4)) &&
   ["w", "h", "R"].every(k => within(g.frame[k], 1e-3, 4));
 function take(storage, slot, maxAge, now, valid = orbit) {

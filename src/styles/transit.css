@@ -26,6 +26,7 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
      Each keyframe below names the chrome's state inside the core, so leaving plays it in reverse. */
   /* Until the arriving module takes over, the chrome waits inside the core. */
   html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > :is(svg, canvas), [data-current], .still),
+  html[data-transit-shape="galaxy"][data-transit="hold"] .experience-page > :is(.section-head, .dish-field, .career-log),
   html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy::after { opacity: 0; }
 
   /* Cover: the gate sinks into the core it sits on, and the name dims with it. */
@@ -66,6 +67,18 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
   html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a:nth-child(3) { animation-delay: 380ms; }
   html[data-transit-shape="galaxy"][data-transit="in"] .menu-page nav a:nth-child(4) { animation-delay: 420ms; }
   @keyframes link-core { from { opacity: 0; translate: calc(var(--core-x) * 1.4rem) calc(var(--core-y) * .9rem); } }
+
+  /* Returning from a section, the settled menu's portrait and frame light up out of the panning galaxy. */
+  html[data-transit-shape="galaxy"][data-transit="in"] .space[data-arrival="settled"] :is([data-portrait] > :is(svg, canvas), [data-current]) {
+    animation: name-dim 520ms 260ms ease-out both;
+  }
+  /* Experience: its words dim with the galaxy; arriving, the dish builds itself while the words settle in. */
+  html[data-transit-shape="galaxy"][data-transit="out"] .experience-page > :is(.section-head, .dish-field, .career-log) {
+    animation: name-dim 200ms ease-in reverse both;
+  }
+  html[data-transit-shape="galaxy"][data-transit="in"] .experience-page > :is(.section-head, .career-log) {
+    animation: name-dim 420ms 380ms ease-out both;
+  }
 
   /* Both pages sign with the same name: it simply dims while the galaxy turns. */
   html[data-transit-shape="galaxy"][data-transit="out"] .identity { animation: name-dim 200ms ease-in reverse both; }

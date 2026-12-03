@@ -6,11 +6,12 @@ import { createGalaxy, frames } from "./galaxy.js";
 const field = document.querySelector('[data-scene="entry"]');
 if (field) {
   const crossing = galaxyArrival();
-  const renderer = createGalaxy(field.querySelector("canvas"), {
+  const sky = field.querySelector("canvas[data-galaxy]");
+  const renderer = createGalaxy(sky, {
     frame: frames.entry,
     rest: POSES["/"],
     assembled: !!arrivalPoints(),
-    arrival: crossing && landingIn(field, crossing),
+    arrival: crossing && landingIn(sky, crossing),
   });
   if (renderer) {
     const motion = createMotion(field, {

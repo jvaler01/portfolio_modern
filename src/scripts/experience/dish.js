@@ -17,12 +17,9 @@ export function createDish(canvas, ctx, labels, initialStage) {
     smooth = (x) => ((x = sat(x)), x * x * (3 - 2 * x));
   let seed = 745113;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const normal = () => Math.sqrt(-2 * Math.log(Math.max(0.000001, rand()))) * Math.cos(TAU * rand());
   const colors = ['#9b95fa', '#d38aff', '#f4d7ff', '#8aaeff', '#bde9ff'];
   const paths = [],
-    grains = [],
-    dust = [],
-    sky = document.createElement('canvas');
+    grains = [];
   let W = 1,
     H = 1,
     R = 1,
@@ -223,7 +220,6 @@ export function createDish(canvas, ctx, labels, initialStage) {
       bend: (rand() - 0.5) * 1.3,
     });
   }
-  for (let i = 0; i < 1160; i++) dust.push([rand(), normal(), rand(), rand(), rand()]);
   const pos = (x, y, fixed) =>
     fixed ? [vx + R * x, vy + R * y] : [vx + R * (x * cx - y * cy), vy + R * (x * cy + y * cx)];
   function haze(c, x, y, rx, ry, rgb, power) {
@@ -237,38 +233,6 @@ export function createDish(canvas, ctx, labels, initialStage) {
     c.fillStyle = g;
     c.fillRect(-1, -1, 2, 2);
     c.restore();
-  }
-  function skyPlate() {
-    sky.width = canvas.width;
-    sky.height = canvas.height;
-    const c = sky.getContext('2d');
-    c.scale(dpr, dpr);
-    c.fillStyle = '#090c19';
-    c.fillRect(0, 0, W, H);
-    haze(c, W * 0.36, H * 0.51, W * 0.53, H * 0.62, '62,38,96', 0.6);
-    haze(c, W * 0.65, H * 0.41, W * 0.47, H * 0.32, '43,55,106', 0.32);
-    const pan = (t) => 0.79 - 0.5 * t + 0.067 * Math.sin(t * 7.7 + 0.3);
-    for (let k = 0; k < dust.length; k++) {
-      const [x, n, b, p, j] = dust[k];
-      const fog = k < 820,
-        px = x * W,
-        py = (fog ? pan(x) + n * (0.033 + 0.076 * (1 - x)) : p) * H;
-      c.globalAlpha = fog ? 0.07 + 0.27 * b : 0.14 + 0.57 * b;
-      c.fillStyle = fog ? (j < 0.57 ? '#9b84cb' : '#7896d2') : j < 0.4 ? '#e8cfea' : '#c3d6fc';
-      const s = (fog ? 0.46 : 0.63) + 0.95 * p * p;
-      c.fillRect(px, py, s, s);
-      if (!fog && b > 0.96 && j > 0.54) {
-        c.globalAlpha = 0.22;
-        c.fillRect(px - 1.6, py + 0.48, 4.9, 0.55);
-        c.fillRect(px + 0.5, py - 1.5, 0.55, 4.8);
-      }
-    }
-    c.globalAlpha = 1;
-    const g = c.createLinearGradient(0, H * 0.82, 0, H);
-    g.addColorStop(0, 'rgba(9,12,25,0)');
-    g.addColorStop(1, '#090c19');
-    c.fillStyle = g;
-    c.fillRect(0, H * 0.82, W, H * 0.18);
   }
   function spark(x, y, r, ink, alpha) {
     ctx.globalAlpha = alpha;
@@ -323,7 +287,8 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(sky, 0, 0, W, H);
+    // The night and its stars belong to the shared galaxy behind the page; the dish keeps only its own light.
+    ctx.clearRect(0, 0, W, H);
     beacons();
     const target = starAt(aim),
       dx = target[0] - vx,
@@ -451,7 +416,6 @@ export function createDish(canvas, ctx, labels, initialStage) {
     R = Math.min(W * 0.225, H * 0.355);
     vx = W * 0.335;
     vy = H * 0.572;
-    skyPlate();
   }
 
   return {

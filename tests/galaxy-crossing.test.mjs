@@ -48,7 +48,16 @@ test("the pose runs from the cover's inclined, bright disk to the menu's face-on
     expect(Math.min(cover[key], menu[key]) <= half[key] && half[key] <= Math.max(cover[key], menu[key])).toBe(true);
   }
   expect(poseOf(-1)).toEqual(cover);
-  expect(poseOf(2)).toEqual(menu);
+  // Pose 2 is Experience's ground: the same face-on disk, dimmer still so the dish leads.
+  const far = poseOf(2), between = poseOf(1.5);
+  expect(far.lean).toBe(menu.lean);
+  expect(far.light).toBeLessThan(menu.light);
+  expect(far.glow).toBeLessThan(menu.glow);
+  for (const key of Object.keys(menu)) {
+    expect(Math.min(menu[key], far[key]) <= between[key] && between[key] <= Math.max(menu[key], far[key])).toBe(true);
+  }
+  expect(poseOf(3)).toEqual(far);
+  expect(POSES["/experience"]).toBe(2);
 });
 
 test("the leaving page covers its share of the pose and the arriving page finishes it, in both directions", () => {
@@ -74,9 +83,14 @@ test("the leaving page covers its share of the pose and the arriving page finish
 
 test("only a click between the cover and the menu carries a fresh, well-formed galaxy packet, once", () => {
   const packet = {pose: REACH, time: 12.5, formed: 2.3, frame: {x: 0, y: 0, w: 1, h: .87, cx: .5, cy: .43, R: .48}};
+  const experience = entry + "experience";
   expect(isGalaxyCrossing(entry, home)).toBe(true);
   expect(isGalaxyCrossing(home, entry)).toBe(true);
-  for (const [from, to] of [[home, entry + "about"], [entry, entry], [entry, home + "#x"], [entry, "https://elsewhere.test/home"]])
+  // The galaxy is also Experience's ground, so the menu hands it over there and back.
+  expect(isGalaxyCrossing(home, experience)).toBe(true);
+  expect(isGalaxyCrossing(experience, home)).toBe(true);
+  for (const [from, to] of [[home, entry + "about"], [home, entry + "technologies"], [entry, experience], [entry, entry],
+    [entry, home + "#x"], [entry, "https://elsewhere.test/home"]])
     expect(isGalaxyCrossing(from, to)).toBe(false);
   const s = storage();
   expect(saveGalaxy(s, entry, home, packet, 1000)).toBe(true);
@@ -91,7 +105,11 @@ test("only a click between the cover and the menu carries a fresh, well-formed g
     expect(consumeGalaxy(t, ...args)).toBeNull();
     expect(t.store.has(GALAXY_KEY)).toBe(false);
   }
-  for (const broken of [{...packet, pose: 1.2}, {...packet, time: NaN}, {...packet, frame: {...packet.frame, R: 0}},
+  const toward = {...packet, pose: 1.35};
+  const u = storage();
+  expect(saveGalaxy(u, home, experience, toward, 1000)).toBe(true);
+  expect(consumeGalaxy(u, home, experience, "navigate", 1001)).toEqual(toward);
+  for (const broken of [{...packet, pose: 2.2}, {...packet, pose: -.1}, {...packet, time: NaN}, {...packet, frame: {...packet.frame, R: 0}},
     {...packet, frame: undefined}, {...packet, formed: -1}]) {
     const t = storage();
     saveGalaxy(t, entry, home, broken, 1000);

@@ -1,8 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import GalaxyFirstPaint from '../components/entry/GalaxyFirstPaint.astro';
 import { careerStages } from '../scripts/experience/records';
 ---
 <Layout title="Experiencia | Jorge Valero Martin" description="Trayectoria profesional de Jorge Valero Martin: etapas, responsabilidades y proyectos de desarrollo de software.">
+    <GalaxyFirstPaint />
+    <!-- The shared galaxy, the cover's and the menu's own, stays behind the whole page. -->
+    <canvas class="experience-sky" data-galaxy aria-hidden="true"></canvas>
     <main class="page-shell experience-page" data-scene="experience">
         <header class="section-head">
             <h1>Experiencia</h1>
@@ -55,7 +59,9 @@ import { careerStages } from '../scripts/experience/records';
 
 <style>
     .experience-page { --dish-night: #090c19; --dish-rule: #3b3650; --dish-text: #f4eefb; --dish-muted: #bab8ce; color: var(--dish-text); }
-    .dish-field { position: relative; isolation: isolate; overflow: hidden; background: var(--dish-night); height: clamp(17.5rem, 34vw, 27rem); }
+    .experience-sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+    /* The dish draws straight on the shared sky: no panel of its own. */
+    .dish-field { position: relative; isolation: isolate; overflow: hidden; height: clamp(17.5rem, 34vw, 27rem); }
     .dish-field canvas, .dish-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
     .dish-poster img { width: 100%; height: 100%; object-fit: contain; }
     [data-ready] .dish-poster, [hidden] { display: none !important; }
@@ -94,4 +100,18 @@ import { careerStages } from '../scripts/experience/records';
         .dish-field { height: clamp(14rem, 55vw, 18rem); }
     }
     @media (prefers-reduced-motion: reduce) { .dish-playback { display: none; } }
+    /* The controls speak the menu's language: a word of light in a dark eye of the night, an orbit on hover or focus. */
+    .experience-page :is(.back-link, .scene-control) {
+        isolation: isolate; border-color: transparent; background: transparent; letter-spacing: .02em;
+        transition: color .18s ease-out, letter-spacing .3s cubic-bezier(.16, 1, .3, 1);
+    }
+    .experience-page :is(.back-link, .scene-control)::after {
+        inset: -.1em -.45em; z-index: -1; width: auto; height: auto; border: 1px solid #abdafe00; border-radius: 50%;
+        rotate: -8deg; background: radial-gradient(closest-side, #070d18c2 38%, #070d1873 70%, #070d1800);
+        transition: border-color .18s ease-out, scale .3s cubic-bezier(.16, 1, .3, 1);
+    }
+    .experience-page :is(.back-link, .scene-control):is(:hover, :focus-visible) {
+        border-color: transparent; background: transparent; color: #fff; letter-spacing: .05em;
+    }
+    .experience-page :is(.back-link, .scene-control):is(:hover, :focus-visible)::after { border-color: #d5eeffb3; scale: 1.04; }
 </style>
