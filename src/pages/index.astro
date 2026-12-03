@@ -46,12 +46,6 @@ import SceneIdentity from '../components/entry/SceneIdentity.astro';
     content: ''; width: .3em; height: .3em; background: var(--instrument-signal);
     transform: rotate(45deg); outline: 1px solid #738eae; outline-offset: 3px;
   }
-  .gate::after {
-    content: ''; width: .68em; height: .68em; background: var(--instrument-signal);
-    mask: var(--icon-back) center / contain no-repeat; transform: rotate(180deg);
-    transition: translate .18s ease-out;
-  }
   .gate:is(:hover, :focus-visible) { background-color: #192f46; border-color: #d3ecff; }
-  .gate:is(:hover, :focus-visible)::after { translate: .12em 0; }
   .gate:active { scale: .98; transform-origin: 0 0; }
 </style>

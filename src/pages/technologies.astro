@@ -81,4 +81,14 @@ import { families } from '../utils/data/technologiesData';
     .inventory li :global(button) { padding-inline: .5rem; }
   }
   @media(prefers-reduced-motion:reduce) { .motion-controls { display:none; } }
+  @media (max-width: 24rem) {
+    [data-enhanced] .inventory { grid-template-columns: minmax(0, 1fr); }
+    [data-enhanced] h2 { grid-row: auto; border-top: 0; }
+    [data-enhanced] section:first-child h2 { border-top: 1px solid var(--chip-rule); }
+    [data-enhanced] ul { grid-row: 4; }
+    .inventory h2 :global(button) {
+      padding-inline: .85rem; text-align: left; text-wrap: wrap; overflow-wrap: normal;
+    }
+    .inventory h2 :global(button[aria-pressed=true])::after { left: 0; right: auto; bottom: .6rem; top: .6rem; width: 2px; height: auto; }
+  }
 </style>

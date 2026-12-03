@@ -85,6 +85,11 @@ const destinations = [
       position: static; justify-content: center; grid-template: auto auto / repeat(2, minmax(0, 11rem));
       gap: .45rem .7rem; padding: .45rem 1rem .85rem;
     }
-    nav a:nth-child(n) { justify-self: stretch; align-self: stretch; font-size: 1.06rem; overflow-wrap: anywhere; }
+    nav a:nth-child(n) { justify-self: stretch; align-self: stretch; font-size: 1.06rem; }
+  }
+  @media (max-width: 23rem) {
+    nav { padding-inline: .75rem; gap: .4rem; }
+    nav a { gap: .35em; padding-inline: .4em; }
+    nav a::before { width: 1.12em; height: 1.12em; }
   }
 </style>
