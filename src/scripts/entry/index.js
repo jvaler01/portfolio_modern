@@ -8,6 +8,7 @@ if (field) {
   if (renderer) {
     const motion = createMotion(field, {
       pauseButton: document.querySelector("[data-scene-pause]"),
+      fps: 60,
       ...renderer,
     });
     if (motion.paused) renderer.draw(0, true);

@@ -2,6 +2,8 @@ interface MotionOptions {
     draw: (dtSeconds: number, reduced: boolean) => void;
     resize?: (width: number, height: number, pixelRatio: number) => void;
     pauseButton?: HTMLButtonElement | null;
+    /** Frames per second this artwork is worth. Most scenes are calm enough for 32. */
+    fps?: number;
 }
 
 const pauseKey = 'portfolio.motion.paused';
@@ -18,7 +20,9 @@ function storedPause(fallback: boolean) {
 export function isMotionPaused() { return storedPause(pagePaused); }
 
 /** One clock per artwork. Time belongs to the scene, not to the wall clock. */
-export function createMotion(element: HTMLElement, { draw, resize, pauseButton }: MotionOptions) {
+export function createMotion(element: HTMLElement, { draw, resize, pauseButton, fps }: MotionOptions) {
+    // A small tolerance keeps a requested 60 from dropping every other display frame.
+    const minFrame = fps ? 1000 / fps - 2 : 1000 / 32;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let paused = isMotionPaused(), inView = true, activePage = true, disposed = false;
     let width = 0, height = 0, ratio = 0, frame = 0, previous: number | undefined;
@@ -33,7 +37,7 @@ export function createMotion(element: HTMLElement, { draw, resize, pauseButton }
         if (!running()) { previous = undefined; return; }
         if (previous === undefined) previous = now;
         const elapsed = now - previous;
-        if (elapsed >= 1000 / 32) {
+        if (elapsed >= minFrame) {
             previous = now;
             draw(Math.min(elapsed / 1000, 0.1), false);
         }

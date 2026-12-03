@@ -73,3 +73,40 @@ test('motion freezes on pause, reduced motion, invisibility and page exit; resum
         }
     }
 });
+
+test('a scene may ask for 60 fps; the others keep their calmer 32', () => {
+    const replaced = [];
+    function install(name, value) {
+        replaced.push([name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+        Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    }
+    let next = 0;
+    const frames = new Map();
+    const trigger = (now) => { const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn(now)); };
+    try {
+        install('window', Object.assign(new EventTarget(), { devicePixelRatio: 1, matchMedia: () => Object.assign(new EventTarget(), { matches: false }) }));
+        install('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+        install('sessionStorage', { getItem: () => null, setItem() {} });
+        install('requestAnimationFrame', cb => { frames.set(++next, cb); return next; });
+        install('cancelAnimationFrame', key => frames.delete(key));
+        install('ResizeObserver', class { observe() {} disconnect() {} });
+        install('IntersectionObserver', class { observe() {} disconnect() {} });
+        const count = fps => {
+            const draws = [];
+            const motion = createMotion({ getBoundingClientRect: () => ({ width: 100, height: 100 }) }, {
+                draw: dt => { if (dt > 0) draws.push(dt); }, fps,
+            });
+            // One second of a 60 Hz display, with the small jitter real frames carry.
+            for (let i = 0; i <= 60; i++) trigger(1000 + i * 16.67 + (i % 2 ? -.4 : .4));
+            motion.dispose();
+            return draws.length;
+        };
+        expect(count(60)).toBeGreaterThanOrEqual(58);
+        expect(count(undefined)).toBeLessThanOrEqual(31);
+    } finally {
+        for (const [name, descriptor] of replaced.reverse()) {
+            if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+            else delete globalThis[name];
+        }
+    }
+});
