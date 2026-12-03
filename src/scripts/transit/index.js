@@ -3,7 +3,7 @@ import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
 import { arrivalPoints, bridge, discardHandoff, route, saveHandoff } from "./handoff.js";
 import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
-import { enterFrame, entrySpirals, isSpiralArrival, leaveSpiral, SETTLE_MS } from "./spiral.js";
+import { enterSwarm, entrySpirals, isSpiralArrival, leaveGalaxy, SETTLE_MS } from "./spiral.js";
 
 const ENTER_MS = 440;
 function glow(ink, dest, t) {
@@ -63,7 +63,10 @@ export function installTransit() {
     catch { return coldScene(path, field.getBoundingClientRect(), width, height); }
   }
   function play(phase, span, paint, ready) {
-    const incoming = phase === "in", start = performance.now();
+    const incoming = phase === "in";
+    // The clock starts on the first painted frame and advances at most 50 ms per frame,
+    // so a busy main thread delays the motion instead of skipping it.
+    let elapsed = 0, previous;
     root.dataset.transit = phase;
     measureInkFree();
     draw = p => {
@@ -72,14 +75,17 @@ export function installTransit() {
     };
     draw(0);
     function tick(now) {
-      const p = Math.min(1, Math.max(0, (now-start)/span));
+      elapsed += previous === undefined ? 0 : Math.min(50, Math.max(0, now - previous));
+      previous = now;
+      const p = Math.min(1, elapsed/span);
       draw(p);
       if (p < 1) frame = requestAnimationFrame(tick);
       else if (incoming) reset();
     }
     if (incoming) {
       frame = requestAnimationFrame(now => { measureInkFree(); ready?.(); tick(now); });
-      deadline = setTimeout(reset, span+75);
+      // Cleanup still lands if frames stop entirely; slow frames get room to finish.
+      deadline = setTimeout(reset, span*2+300);
     } else frame = requestAnimationFrame(tick);
   }
   function animate(from, to, phase) {
@@ -120,7 +126,7 @@ export function installTransit() {
       if (path === "/" && route(href) === "/home") {
         const source = entrySpirals.get(field.querySelector("canvas"));
         if (!source) { reset(); return false; }
-        const crossing = leaveSpiral(ctx, source, field.getBoundingClientRect(), width, height);
+        const crossing = leaveGalaxy(ctx, source, field.getBoundingClientRect(), width, height);
         try {
           if (!saveHandoff(sessionStorage, location.href, href, crossing.seam)) { reset(); return false; }
         } catch { reset(); return false; }
@@ -151,7 +157,7 @@ export function installTransit() {
     if (activated && isSpiralArrival(document.referrer, location.href, performance.getEntriesByType("navigation")[0]?.type, points)) {
       root.dataset.transitShape = "spiral-frame";
       root.style.setProperty("--spiral-settle", SETTLE_MS + "ms");
-      play("in", SETTLE_MS, enterFrame(ctx, points, field, width, height));
+      play("in", SETTLE_MS, enterSwarm(ctx, points, field, width, height));
     } else animate(points, null, "in");
   }
   function restore(persisted = false) {

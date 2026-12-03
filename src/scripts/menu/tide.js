@@ -3,6 +3,7 @@ import { seeded } from "./random.js";
 import { cell, cells } from "./pixels.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
 import { frameTarget, menuFrames } from "../transit/spiral.js";
+import { paintNebula } from "../entry/galaxy.js";
 
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
@@ -48,71 +49,13 @@ export function createTide(field, initialTime) {
     t = initialTime,
     world = t;
   const streamline = (u, lane, sign) => current(u, lane, sign, Math.min(1.6, (w * 0.49) / R), world);
-  menuFrames.set(field, () => w && h ? frameTarget(w, h, R, world) : null);
-  const rows = [8, 0, 2, 0, 8, 0, 10, 0, 10, 0, 10, 0, 5, 15, 5, 15, 5, 15, 13, 15, 7, 15, 13];
+  menuFrames.set(field, () => w && h ? { frame: frameTarget(w, h, R, world), R, w, h } : null);
+  // The menu's ground is what the entry galaxy leaves behind, painted once per size.
   function paintSky() {
-    if (!sc) return;
     sky.width = canvas.width;
     sky.height = canvas.height;
     sc.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const scale = B / 574,
-      cell = (694 / 52) * scale,
-      cx = w / 2,
-      cy = h / 2,
-      x0 = cx - 347 * scale,
-      y0 = cy - 407 * scale;
-    const snap = (n) => Math.round(n * dpr) / dpr;
-    sc.fillStyle = "#07adf8";
-    sc.fillRect(0, 0, w, h);
-    sc.fillStyle = "#684a82";
-    for (let j = Math.floor(-x0 / cell); j < Math.ceil((w - x0) / cell); j++) {
-      const x = x0 + (j + 0.5) * cell,
-        dx = x - cx,
-        side = dx < 0 ? -1 : 1;
-      const outside = ease((Math.abs(dx) - 347 * scale) / Math.max(R * 0.97, 1));
-      const drift =
-        outside * R * (side < 0 ? 0.069 : -0.091) + outside * Math.sin((dx / R) * 2.7) * R * 0.034;
-      const left = snap(x0 + j * cell),
-        width = snap(x0 + (j + 1) * cell) - left,
-        bit = 1 << (((j % 4) + 4) % 4);
-      const y = (row) => snap(y0 + row * cell + drift);
-      for (let k = 0; k < rows.length; k++)
-        if (rows[k] & bit) {
-          const top = y(k + 16);
-          sc.fillRect(left, top, width, y(k + 17) - top);
-        }
-      const bottom = y(39);
-      sc.fillRect(left, bottom, width, h - bottom);
-    }
-    // Let the two original inks reach into the entire field without restoring a square image boundary.
-    sc.globalCompositeOperation = "destination-in";
-    function feather(gradient, stops) {
-      for (const [at, alpha] of stops) gradient.addColorStop(at, "rgba(0,0,0," + alpha + ")");
-      sc.fillStyle = gradient;
-      sc.fillRect(0, 0, w, h);
-    }
-    feather(sc.createLinearGradient(0, 0, w, 0), [
-      [0, 0.025],
-      [0.12, 0.13],
-      [0.28, 0.53],
-      [0.44, 0.95],
-      [0.52, 1],
-      [0.63, 0.88],
-      [0.77, 0.49],
-      [0.91, 0.16],
-      [1, 0.045],
-    ]);
-    feather(sc.createLinearGradient(0, 0, 0, h), [
-      [0, 0.12],
-      [0.2, 0.53],
-      [0.37, 0.91],
-      [0.53, 1],
-      [0.66, 0.94],
-      [0.8, 0.64],
-      [0.92, 0.17],
-      [1, 0],
-    ]);
-    sc.globalCompositeOperation = "source-over";
+    paintNebula(sc, w, h);
   }
   const CORE = 0.8,
     skyBlue = "#76cfff",
@@ -179,7 +122,7 @@ export function createTide(field, initialTime) {
       const x = (fract(s.x + world * (0.0011 + 0.0018 * s.k)) - 0.5) * hx * 2,
         y = (s.y - 0.5) * hy * 2 + 0.024 * Math.sin(world * 0.22 + s.k * 8);
       if (Math.abs(x) < 0.4 && Math.abs(y) < 0.46) continue;
-      dot(x, y, s.s, "#d1dcf5", s.a * (0.78 + 0.22 * Math.sin(world * 0.45 + 7 * s.k)));
+      dot(x, y, s.s, s.k > 0.89 ? "#d6c9e6" : "#b6ccea", s.a * (0.78 + 0.22 * Math.sin(world * 0.45 + 7 * s.k)));
     }
   }
   const KNOT = 0.18;

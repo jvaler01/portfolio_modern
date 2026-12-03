@@ -25,18 +25,24 @@ html[data-transit] [data-transit-layer] { display: block; }
   @keyframes orbit-release { to { opacity: .045; } }
   @keyframes orbit-resolve { 0%, 20% { opacity: .045; } }
 
-  /* The galactic dust moves with its arms. Only release it once the threads are visible. */
+  /* The disk spins up and dims while its brightest stars lift onto the overlay. */
   html[data-transit-shape="spiral-frame"][data-transit="out"] .galaxy > canvas {
     animation: spiral-dust-release 230ms linear both;
   }
-  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-sky] { animation: none; }
+  /* The galaxy's remnant settles in behind the scene only once the swarm has landed. */
+  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-sky] {
+    animation: sky-settle var(--spiral-settle) linear both;
+  }
   html[data-transit-shape="spiral-frame"][data-transit="in"] [data-current] {
     animation: current-takeover var(--spiral-settle) linear both;
   }
   html[data-transit-shape="spiral-frame"][data-transit="in"] [data-portrait] > svg {
     animation: portrait-resolve var(--spiral-settle) ease-out both;
   }
-  @keyframes spiral-dust-release { 0%, 18% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes current-takeover { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
-  @keyframes portrait-resolve { 0%, 32% { opacity: 0; } 88%, 100% { opacity: 1; } }
+  @keyframes sky-settle { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes spiral-dust-release { 0%, 18% { opacity: 1; } 100% { opacity: .08; } }
+  /* The arriving grains land exactly on these pixels and threads, so the live scene only replaces them. */
+  /* Both resolve fully under the overlay before it fades, so the portrait never dims mid-handoff. */
+  @keyframes current-takeover { 0%, 70% { opacity: 0; } 86%, 100% { opacity: 1; } }
+  @keyframes portrait-resolve { 0%, 70% { opacity: 0; } 84%, 100% { opacity: 1; } }
 }

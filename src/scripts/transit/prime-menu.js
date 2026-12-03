@@ -25,18 +25,18 @@
     const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 1.5, 2300/w, 1800/h);
     canvas.width = Math.round(w*d); canvas.height = Math.round(h*d);
     c.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
-    c.lineJoin = c.lineCap = "round";
+    // Same crossing pose as paintSwarm() in spiral.js: one square per star, painted from the packet.
     first = 0;
     for (const [end, ink] of ends) {
-      c.beginPath();
+      c.fillStyle = "#" + ink.toString(16).padStart(6, "0");
       for (let i = first; i < end; i++) {
-        const [x,y] = p.points[i];
-        if (i === first) c.moveTo(x*w, y*h); else c.lineTo(x*w, y*h);
+        const [x,y] = p.points[i], s = i % 5 ? 1.6 : 2.6;
+        c.globalAlpha = i % 3 ? .8 : 1;
+        c.fillRect(x*w - s/2, y*h - s/2, s, s);
       }
-      c.strokeStyle = "#" + ink.toString(16);
-      c.globalAlpha = .38; c.lineWidth = .85; c.stroke();
       first = end;
     }
+    c.globalAlpha = 1;
     document.documentElement.dataset.spiralPreview = "";
     // A stalled module must still leave a fully usable static menu.
     setTimeout(() => {
