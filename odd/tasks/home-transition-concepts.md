@@ -10,10 +10,11 @@ Checks per branch: `bun test`, `bun run build`, real-Chrome recordings of `/` �
 - S5 — Shared constraints (assumption, from prior accepted work): keep the improved entry galaxy, the home ground, native links, other scenes' transitions, history, pause and reduced motion (no spatial motion, native navigation).
 
 ## Tasks
-- T1 · S1/S2/S5 · delegated parallel (writer trigger a: three independent units, disjoint worktrees) · in progress · branch `concept/transition-persist`
-- T2 · S1/S3/S5 · delegated parallel · in progress · branch `concept/transition-dive`
-- T3 · S1/S4/S5 · delegated parallel · in progress · branch `concept/transition-warp`
+- T1 · S1/S2/S5 · delegated parallel (writer trigger a: three independent units, disjoint worktrees) · complete · `f5b7139` on `concept/transition-persist` — 42 tests pass, build ok, both directions recorded (desktop/mobile/reduced/600 ms delay)
+- T2 · S1/S3/S5 · delegated parallel · complete · `d0ef79a` on `concept/transition-dive` — 41 tests pass, build ok, both directions recorded
+- T3 · S1/S4/S5 · delegated parallel · complete · `5830593` on `concept/transition-warp` — 43 tests pass, build ok, both directions recorded
 
 ## Log
 - L1 (2026-12-03): “No queda muy bien y si bucamos una animacion para la home que quede bien transicionando de la portada a home y al reves?” → three directions proposed; user: “Hazme las tres versiones para probar”.
 - L2: The swarm crossing (`41ecd30`) works only forward and freezes while the next document loads; each concept replaces it for the `/` ↔ `/home` edge only.
+- L3: All three concepts delivered; parent re-ran tests and build in each worktree, checked every diff stays inside the declared edit surfaces, and reviewed desktop recordings in both directions. Each concept widens a shared helper (risk item 3: `bindNavigation` start() may return an exit length; warp also passes the destination to the history snapshot; dive renames `entrySpirals`→`entryCameras`, persist refactors handoff store/take). Independent verification is deferred to the concept the user picks, before it is merged. Headless software-GPU Chrome shows 200–650 ms first-raster holds on /home in all three (also on the base build); real-GPU smoothness on a physical phone is unverified.
