@@ -4,6 +4,9 @@
  * @param {string[]} labels
  * @param {number} initialStage
  */
+import { carrierAlpha, carrierSize, inkColor, SPLIT } from '../transit/crossing.js';
+import { COUNT } from '../transit/handoff.js';
+
 export function createDish(canvas, ctx, labels, initialStage) {
   let selected = initialStage,
     aim = initialStage,
@@ -20,6 +23,13 @@ export function createDish(canvas, ctx, labels, initialStage) {
   const colors = ['#9b95fa', '#d38aff', '#f4d7ff', '#8aaeff', '#bde9ff'];
   const paths = [],
     grains = [];
+  // The canvas may span more than the dish's field (so crossing stars stay visible anywhere on screen):
+  // ox, oy place the field's origin inside it, CW x CH is its full size.
+  let ox = 0,
+    oy = 0,
+    CW = 1,
+    CH = 1,
+    landing = null;
   let W = 1,
     H = 1,
     R = 1,
@@ -241,10 +251,13 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
+  // While crossing stars land, the arc lights up as they reach it.
+  const arcLight = () => (landing ? smooth((age - 0.35) / 0.8) : 1);
   function beacons() {
+    const light = arcLight();
     ctx.lineWidth = 0.78;
     ctx.strokeStyle = '#ac9adb';
-    ctx.globalAlpha = 0.43;
+    ctx.globalAlpha = 0.43 * light;
     ctx.beginPath();
     for (let j = 0; j <= 60; j++) {
       const p = starAt(((labels.length - 1) * j) / 60);
@@ -257,9 +270,9 @@ export function createDish(canvas, ctx, labels, initialStage) {
         chosen = i === selected,
         size = chosen ? 3.05 : 2.25;
       if (chosen) {
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = light;
         haze(ctx, x, y, 19, 19, '151,113,234', 0.41);
-        ctx.globalAlpha = 0.78;
+        ctx.globalAlpha = 0.78 * light;
         ctx.strokeStyle = colors[3];
         ctx.lineWidth = 0.8;
         ctx.beginPath();
@@ -272,14 +285,14 @@ export function createDish(canvas, ctx, labels, initialStage) {
         ctx.lineTo(x + 11.2, y);
         ctx.stroke();
         const label = labels[i];
-        ctx.globalAlpha = 0.98;
+        ctx.globalAlpha = 0.98 * light;
         ctx.fillStyle = '#dfd5ef';
         ctx.font = '13px Scada, sans-serif';
         const right = x + 11 + ctx.measureText(label).width > W - 7;
         ctx.textAlign = right ? 'right' : 'left';
         ctx.fillText(label, x + (right ? -9 : 9), y - 13);
       }
-      spark(x, y, size, chosen ? '#fbeaff' : '#c4beda', chosen ? 0.97 : 0.87);
+      spark(x, y, size, chosen ? '#fbeaff' : '#c4beda', (chosen ? 0.97 : 0.87) * light);
     }
   }
   function draw() {
@@ -288,7 +301,8 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     // The night and its stars belong to the shared galaxy behind the page; the dish keeps only its own light.
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
     beacons();
     const target = starAt(aim),
       dx = target[0] - vx,
@@ -333,21 +347,42 @@ export function createDish(canvas, ctx, labels, initialStage) {
       ctx.stroke();
     }
     const scale = W < 420 ? 0.78 : 1;
-    for (const g of grains) {
+    grains.forEach((g, n) => {
       let [x, y] = pos(g.x, g.y, g.fixed);
-      const t = smooth((age - g.delay) / g.span);
+      // A landing grain leaves its crossing star sooner, from exactly where that star was, in its color and size.
+      const land = landing?.grains[n],
+        t = land ? smooth((age - landing.at - g.delay * 0.42) / (g.span * 0.8)) : smooth((age - g.delay) / g.span);
       if (t < 1) {
-        const fromX = W * (0.02 + 0.72 * g.ox),
-          fromY = H * (0.78 - 0.42 * g.ox + 0.095 * Math.sin(7 * g.ox)) + (g.oy - 0.5) * H * 0.34,
+        const fromX = land ? land[0] : W * (0.02 + 0.72 * g.ox),
+          fromY = land ? land[1] : H * (0.78 - 0.42 * g.ox + 0.095 * Math.sin(7 * g.ox)) + (g.oy - 0.5) * H * 0.34,
           curl = Math.sin(PI * t) * (1 - t);
         x = fromX + (x - fromX) * t + R * curl * (g.bend + 0.28 * Math.sin(g.w + 2 * t));
         y = fromY + (y - fromY) * t + R * curl * (0.44 * Math.cos(g.w + 2.6 * t));
       }
-      const flick = 0.86 + 0.14 * Math.sin(life * 1.08 + g.w);
+      const flick = 0.86 + 0.14 * Math.sin(life * 1.08 + g.w),
+        settled = g.brightness * (0.2 + 0.8 * t) * flick,
+        size = g.s * scale;
+      if (land) {
+        ctx.fillStyle = t < 0.5 ? land[2] : colors[g.ink];
+        ctx.globalAlpha = land[3] + (settled - land[3]) * t;
+        const s = land[4] + (size - land[4]) * t;
+        ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+        return;
+      }
       ctx.fillStyle = colors[g.ink];
-      ctx.globalAlpha = g.brightness * (0.2 + 0.8 * t) * flick;
-      const size = g.s * scale;
+      ctx.globalAlpha = settled;
       ctx.fillRect(x - size * 0.5, y - size * 0.5, size, size);
+    });
+    // The upper current's stars fly to the beacons' arc and dissolve into it as it lights.
+    for (const a of landing?.arc ?? []) {
+      const t = smooth((age - landing.at - a.delay) / a.span);
+      if (t >= 1) continue;
+      const e = 1 - (1 - t) ** 3,
+        lift = Math.sin(PI * e) * R * 0.18;
+      ctx.fillStyle = a.ink;
+      ctx.globalAlpha = a.alpha * (1 - t * t);
+      const s = a.size * (1 - 0.4 * t);
+      ctx.fillRect(a.from[0] + (a.to[0] - a.from[0]) * e - s / 2, a.from[1] + (a.to[1] - a.from[1]) * e - lift - s / 2, s, s);
     }
     const flow = smooth((age - 1.94) / 0.84);
     if (flow) {
@@ -406,20 +441,76 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.globalAlpha = 1;
   }
 
-  function resize(width, height, density) {
+  function resize(width, height, density, frame = { x: 0, y: 0, w: width, h: height }) {
     W = width;
     H = height;
     if (W <= 1 || H <= 1) return;
     dpr = density;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    ox = -frame.x;
+    oy = -frame.y;
+    CW = frame.w;
+    CH = frame.h;
+    canvas.width = Math.round(CW * dpr);
+    canvas.height = Math.round(CH * dpr);
     R = Math.min(W * 0.225, H * 0.355);
     vx = W * 0.335;
     vy = H * 0.572;
   }
 
+  // Viewport pixels -> this scene's coordinates, through the canvas's place on screen.
+  const toScene = ([x, y]) => {
+    const box = canvas.getBoundingClientRect();
+    return [x - box.left - ox, y - box.top - oy];
+  };
+  const toViewport = ([x, y]) => {
+    const box = canvas.getBoundingClientRect();
+    return [x + box.left + ox, y + box.top + oy];
+  };
   return {
     resize,
+    // Crossing stars in viewport pixels: the first SPLIT become the dish's grains, the rest fly to the arc.
+    arrive(points) {
+      if (points?.length !== COUNT) return;
+      age = 0.12;
+      life = 0;
+      const dish = points.slice(0, SPLIT),
+        arc = points.slice(SPLIT);
+      landing = {
+        // The landing's own clock starts at the seam, whatever the intro's age.
+        at: age,
+        grains: grains.map((_, n) => {
+          const k = n % dish.length,
+            [x, y] = toScene(dish[k]);
+          // Only the first grain of each star shows at the seam; the others emerge from it as they part.
+          return [x, y, inkColor(dish[k][2]), n < dish.length ? carrierAlpha(k) : 0, carrierSize(k)];
+        }),
+        arc: arc.map((point, j) => {
+          const i = SPLIT + j;
+          return {
+            from: toScene(point),
+            to: starAt(((labels.length - 1) * (j + 0.5)) / arc.length),
+            ink: inkColor(point[2]),
+            alpha: carrierAlpha(i),
+            size: carrierSize(i),
+            delay: 0.04 + 0.34 * (j / arc.length),
+            span: 0.85,
+          };
+        }),
+      };
+    },
+    // Leaving: grains evenly across the dish, then points along the arc, in viewport pixels.
+    carriers() {
+      const out = [];
+      for (let i = 0; i < SPLIT; i++) {
+        const g = grains[Math.floor(((i + 0.5) * grains.length) / SPLIT)];
+        out.push([...toViewport(pos(g.x, g.y, g.fixed)), parseInt(colors[g.ink].slice(1), 16)]);
+      }
+      for (let j = 0; j < COUNT - SPLIT; j++) {
+        const s = ((labels.length - 1) * (j + 0.5)) / (COUNT - SPLIT);
+        out.push([...toViewport(starAt(s)), parseInt(colors[j % 3 ? 4 : 3].slice(1), 16)]);
+      }
+      return out;
+    },
     select(index, snap) {
       startAim = aim;
       selected = index;
@@ -427,6 +518,7 @@ export function createDish(canvas, ctx, labels, initialStage) {
       if (snap) aim = index;
     },
     replay() {
+      landing = null;
       age = 0.12;
       life = 0;
       aim = selected;

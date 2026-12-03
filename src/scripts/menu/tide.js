@@ -3,6 +3,8 @@ import { seeded } from "./random.js";
 import { cell, cells } from "./pixels.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
 import { cloud, spark } from "../entry/galaxy.js";
+import { liveScenes, SPLIT } from "../transit/crossing.js";
+import { COUNT } from "../transit/handoff.js";
 
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
@@ -295,6 +297,25 @@ export function createTide(field, initialTime) {
       // Without the bitmap path the SVG simply stays in charge.
     }
   }
+  // The crossing stars are the frame's own dust, as it is drawn now: the lower current first, then the upper one.
+  const crossing = (() => {
+    const lower = [], upper = [];
+    flecks.forEach((f, i) => (f.sign > 0 ? lower : upper).push(i));
+    return lower.slice(0, SPLIT).concat(upper.slice(0, COUNT - SPLIT));
+  })();
+  liveScenes.set(field, {
+    carriers() {
+      const box = field.getBoundingClientRect();
+      return crossing.map((i) => {
+        const f = flecks[i],
+          u = fract(f.u + world * f.rate),
+          p = thread(u, f.rail, f.sign, null),
+          y = p[1] + R * (0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026),
+          ink = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac;
+        return [box.left + p[0], box.top + y, parseInt(ink.slice(1), 16)];
+      });
+    },
+  });
   return {
     resize(width, height, pixelRatio) {
       if (!width || !height) return;

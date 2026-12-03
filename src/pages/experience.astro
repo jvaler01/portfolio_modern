@@ -61,7 +61,8 @@ import { careerStages } from '../scripts/experience/records';
     .experience-page { --dish-night: #090c19; --dish-rule: #3b3650; --dish-text: #f4eefb; --dish-muted: #bab8ce; color: var(--dish-text); }
     .experience-sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
     /* The dish draws straight on the shared sky: no panel of its own. */
-    .dish-field { position: relative; isolation: isolate; overflow: hidden; height: clamp(17.5rem, 34vw, 27rem); }
+    .dish-field { position: relative; isolation: isolate; height: clamp(17.5rem, 34vw, 27rem); }
+    .dish-field canvas { pointer-events: none; }
     .dish-field canvas, .dish-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
     .dish-poster img { width: 100%; height: 100%; object-fit: contain; }
     [data-ready] .dish-poster, [hidden] { display: none !important; }

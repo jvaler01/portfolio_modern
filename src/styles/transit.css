@@ -8,6 +8,8 @@
   pointer-events: none;
 }
 html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: block; }
+/* A galaxy crossing that also carries a scene's stars paints them on the layer. */
+html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
 @media (prefers-reduced-motion: no-preference) {
   /* Dissolve the illustration, never its hit targets, navigation or page text. */
   html[data-transit] .galaxy { background-image: none; }

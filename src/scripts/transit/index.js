@@ -1,10 +1,10 @@
 import { isMotionPaused } from "../motion.ts";
 import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
-import { arrivalPoints, bridge, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
+import { arrivalPoints, bridge, COUNT, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
 import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
 import { ARRIVE_SPAN, arrivalBlend, arrivalPose, EXIT_SPAN, exitPose, galaxyArrival, liveGalaxies, POSES,
-  declineTransition, revealArrival, seal } from "./crossing.js";
+  carrierAlpha, carrierSize, declineTransition, inkColor, liveScenes, paintCarriers, revealArrival, seal } from "./crossing.js";
 
 const ENTER_MS = 440;
 function glow(ink, dest, t) {
@@ -50,6 +50,7 @@ export function installTransit() {
     if (crossing) galaxy()?.settle();
     crossing = false;
     delete root.dataset.galaxyPrimed;
+    delete root.dataset.transitStars;
     delete root.dataset.transitShape;
     delete root.dataset.transit;
     // Release the viewport-sized backing store, including on BFCache restore.
@@ -137,8 +138,42 @@ export function installTransit() {
     } catch { reset(); return false; }
     wrotePacket = true;
     root.dataset.transitShape = "galaxy";
-    clock("out", EXIT_SPAN, p => live.steer(exitPose(from, to, p)));
+    const stars = lift(href, vw, vh);
+    if (stars) root.dataset.transitStars = "";
+    clock("out", EXIT_SPAN, p => {
+      live.steer(exitPose(from, to, p));
+      if (!stars) return;
+      // The scene's own stars come loose while its chrome recedes; at the seam they are fully lit.
+      ctx.clearRect(0, 0, width, height);
+      paintCarriers(ctx, stars.map(([x, y, ink]) => [x * width, y * height, ink]), Math.min(1, p / .35));
+    });
     return EXIT_SPAN;
+  }
+  // Between the menu and Experience the scenes' own stars cross too, as the particle packet.
+  function lift(href, vw, vh) {
+    if (path !== "/experience" && route(href) !== "/experience") return null;
+    const points = liveScenes.get(field)?.carriers?.();
+    if (points?.length !== COUNT || !size()) return null;
+    const unit = (n) => Math.round(Math.max(0, Math.min(1, n)) * 1e5) / 1e5;
+    const stars = points.map(([x, y, ink]) => [unit(x / vw), unit(y / vh), ink]);
+    try { return saveHandoff(sessionStorage, location.href, href, stars) ? stars : null; } catch { return null; }
+  }
+  // Back on the menu, Experience's stars fly into the live frame's dust, each to the star it left from.
+  function landOnFrame(points) {
+    const from = points.map(([x, y, ink]) => [x * width, y * height, ink]);
+    return p => {
+      const to = liveScenes.get(field)?.carriers?.();
+      ctx.clearRect(0, 0, width, height);
+      if (!to) return;
+      from.forEach(([x, y, ink], i) => {
+        const q = Math.max(0, Math.min(1, (p - .12 * ((i * 7) % 11) / 11) / .72)), e = 1 - (1 - q) ** 3;
+        const [tx, ty] = to[i], s = carrierSize(i), bow = Math.sin(Math.PI * e) * .06 * Math.min(width, height);
+        ctx.fillStyle = inkColor(ink);
+        ctx.globalAlpha = carrierAlpha(i) * (1 - Math.max(0, (q - .7) / .3) ** 2);
+        ctx.fillRect(x + (tx - x) * e - s / 2, y + (ty - y) * e - bow - s / 2, s, s);
+      });
+      ctx.globalAlpha = 1;
+    };
   }
   // The arriving page starts from exactly that pose, clock and frame, then finishes the pose in its own frame.
   function arriveGalaxy(packet) {
@@ -146,10 +181,14 @@ export function installTransit() {
     crossing = true;
     root.dataset.transitShape = "galaxy";
     let shown = false;
+    const stars = path === "/home" ? arrivalPoints() : null;
+    const land = stars && size() ? landOnFrame(stars) : null;
+    if (land) root.dataset.transitStars = "";
     clock("in", ARRIVE_SPAN, p => {
       const live = galaxy();
       if (!live) return;
       live.steer(arrivalPose(packet.pose, to, p), arrivalBlend(p));
+      land?.(p);
       // The live disk exists and already draws the seam, so the held old frame can go.
       if (!shown) { shown = true; revealArrival(); }
     });

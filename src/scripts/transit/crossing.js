@@ -1,5 +1,5 @@
 import { isMotionPaused } from "../motion.ts";
-import { consumeGalaxy } from "./handoff.js";
+import { consumeGalaxy, COUNT } from "./handoff.js";
 
 // One galaxy, three states: inclined and bright on the cover, face-on and dim behind the menu, dimmer behind Experience.
 export const POSES = { "/": 0, "/home": 1, "/experience": 2 };
@@ -8,6 +8,23 @@ export const REACH = 0.35;
 export const EXIT_SPAN = 300, ARRIVE_SPAN = 850;
 // Canvas -> live controller, registered by every galaxy renderer.
 export const liveGalaxies = new WeakMap();
+// Transit field -> the scene's crossing stars, for scenes that hand particles to the next page.
+export const liveScenes = new WeakMap();
+// The crossing stars: the first SPLIT ride the menu's lower (violet) current and build the dish; the rest ride the
+// upper (blue) current and trace the beacons' arc. Every page paints a crossing star the same way.
+export const SPLIT = COUNT / 2;
+export const carrierSize = (i) => (i % 5 ? 1.6 : 2.6);
+export const carrierAlpha = (i) => (i % 3 ? 0.8 : 1);
+export const inkColor = (ink) => "#" + ink.toString(16).padStart(6, "0");
+export function paintCarriers(ctx, points, strength = 1) {
+  points.forEach(([x, y, ink], i) => {
+    const s = carrierSize(i);
+    ctx.fillStyle = inkColor(ink);
+    ctx.globalAlpha = strength * carrierAlpha(i);
+    ctx.fillRect(x - s / 2, y - s / 2, s, s);
+  });
+  ctx.globalAlpha = 1;
+}
 
 const clamp = (n) => Math.max(0, Math.min(1, n));
 // Exact at both ends: mix(a, b, 0) === a and mix(a, b, 1) === b.
