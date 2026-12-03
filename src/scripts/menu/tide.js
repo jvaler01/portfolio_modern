@@ -2,6 +2,7 @@ import { MENU_END } from "./arrival.js";
 import { seeded } from "./random.js";
 import { cell, cells } from "./pixels.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
+import { cloud, spark } from "../entry/galaxy.js";
 
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
@@ -28,7 +29,7 @@ export function createTide(field, initialTime) {
       a: 0.11 + 0.3 * nightSeed(),
       k: nightSeed(),
     }));
-  const flecks = Array.from({ length: 470 }, () => ({
+  const flecks = Array.from({ length: 1500 }, () => ({
     u: nightSeed(),
     rail: nightSeed(),
     sign: nightSeed() < 0.5 ? -1 : 1,
@@ -156,19 +157,39 @@ export function createTide(field, initialTime) {
     p[1] = mix(p[1], knotY, pinch) + sign * curl * b.bend * near * near;
     return p;
   }
-  function leader(b, lane, sign, col) {
-    const lo = Math.max(b.from, b.to - (0.026 + 0.045 * b.bend)),
-      path = [];
-    for (let k = 0; k <= 7; k++) path.push(thread(mix(lo, b.to, k / 7), lane, sign, b));
-    const p = path[7],
-      heat = b.bend;
-    segment(path, col, 3.4, 0.15 * heat);
-    segment(path, col, 1.35, 0.9 * heat);
-    flowDot(p[0], p[1], 2.65, col, 0.14 * heat);
-    flowDot(p[0], p[1], 1.22, col, 0.92 * heat);
+  // The frame speaks the galaxy's language: gas, star dust and comets riding the current, never ruled lines.
+  let gas, sparks;
+  function lights() {
+    gas ??= { [-1]: cloud("118,207,255"), [1]: cloud("172,149,239") };
+    sparks ??= new Map([skyBlue, ice, amethyst, lilac].map((col) => [col, spark(col)]));
+  }
+  const ends = (u) => clamp(Math.min(u, 1 - u) * 7);
+  function stamp(im, x, y, size, alpha) {
+    if (alpha <= 0) return;
+    c.globalAlpha = clamp(alpha);
+    c.drawImage(im, plotX(x) - size / 2, y - size / 2, size, size);
+  }
+  // A tapered wake that brightens toward its head, then the head itself as a spark.
+  function comet(lo, hi, lane, sign, b, col, width, alpha) {
+    if (hi <= lo || alpha <= 0) return;
+    c.strokeStyle = col;
+    let prev = thread(lo, lane, sign, b);
+    for (let j = 1; j <= 10; j++) {
+      const f = j / 10,
+        p = thread(mix(lo, hi, f), lane, sign, b);
+      c.globalAlpha = clamp(alpha * 0.62 * f * f);
+      c.lineWidth = ((0.25 + 0.9 * f) * width) / R;
+      c.beginPath();
+      c.moveTo(plotX(prev[0]), prev[1]);
+      c.lineTo(plotX(p[0]), p[1]);
+      c.stroke();
+      prev = p;
+    }
+    stamp(sparks.get(col), prev[0], prev[1], (6 * width) / R, alpha * 0.85);
   }
   function frame() {
     if (t < 1.14) return;
+    lights();
     c.lineJoin = "round";
     c.lineCap = "round";
     const forming = t < BORDER_DONE;
@@ -179,6 +200,46 @@ export function createTide(field, initialTime) {
       if (t < 1.96) gather(top[0], knotY);
       if (t < 1.49) return;
     }
+    c.globalCompositeOperation = "lighter";
+    // Gas: soft light along the middle of each current, slowly flowing outward.
+    for (const sign of [-1, 1])
+      for (const lane of [0.2, 0.5, 0.8]) {
+        const b = forming ? growth(lane, sign) : null;
+        if (b && b.q === 0) continue;
+        for (let k = 0; k < 14; k++) {
+          const u = fract(k / 14 + lane * 0.31 + world * 0.006);
+          if (b && (u < b.from || u > b.to)) continue;
+          const p = thread(u, lane, sign, b),
+            q = thread(Math.min(1, u + 0.01), lane, sign, b),
+            size = 0.19 + 0.1 * Math.sin(k * 2.3 + lane * 5);
+          c.save();
+          c.translate(plotX(p[0]), p[1]);
+          c.rotate(Math.atan2(q[1] - p[1], plotX(q[0]) - plotX(p[0])));
+          c.globalAlpha = 0.13 * ends(u) * (b ? b.open : 1);
+          c.drawImage(gas[sign], -size, -size * 0.18, size * 2, size * 0.36);
+          c.restore();
+        }
+      }
+    // Dust: the current is made of stars, a few of them blooming like the galaxy's brightest.
+    const n = w < 430 ? 640 : flecks.length;
+    for (let i = 0; i < n; i++) {
+      const f = flecks[i],
+        u = fract(f.u + world * f.rate),
+        b = forming ? growth(f.rail, f.sign) : null;
+      if (b && (b.q === 0 || u < b.from || u > b.to)) continue;
+      const p = thread(u, f.rail, f.sign, b),
+        y = p[1] + 0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026;
+      const col = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac,
+        alpha = 1.25 * f.alpha * ends(u) * (0.75 + 0.25 * Math.sin(world * 0.9 + f.seed * 40));
+      if (f.size > 1.08) stamp(sparks.get(col), p[0], y, (f.size * 4.4) / R, alpha);
+      else {
+        const s = (f.size * 1.3) / R;
+        c.fillStyle = col;
+        c.globalAlpha = clamp(alpha);
+        c.fillRect(plotX(p[0]) - s / 2, y - s / 2, s, s);
+      }
+    }
+    // Comets: one per lane, the same tapered streaks that cross the entry galaxy.
     for (const sign of [-1, 1])
       for (let i = 0; i < 11; i++) {
         const lane = i / 10,
@@ -186,44 +247,14 @@ export function createTide(field, initialTime) {
           b = forming ? growth(lane, sign) : null;
         if (b && b.q === 0) continue;
         const start = Math.max(0.015, b?.from ?? 0),
-          end = Math.min(0.985, b?.to ?? 1);
-        const steps = b ? Math.max(2, Math.ceil((56 * (end - start)) / 0.97)) : 56,
-          arr = [];
-        for (let j = 0; j <= steps; j++) arr.push(thread(start + (j * (end - start)) / steps, lane, sign, b));
-        segment(arr, col, i % 4 ? 0.64 : 1.02, i % 4 ? 0.17 : 0.31);
-        const u = fract(world * (0.034 + 0.002 * i) + i * 0.173 + (sign > 0 ? 0.51 : 0)),
-          lo = Math.max(start, u - 0.2),
-          hi = Math.min(end, u + 0.065);
-        if (hi > lo) {
-          const s = [];
-          for (let j = 0; j <= 13; j++) s.push(thread(mix(lo, hi, j / 13), lane, sign, b));
-          if (i % 3 === 0) segment(s, col, 3, 0.105);
-          segment(s, col, i % 3 ? 0.8 : 1.16, 0.52);
-        }
-        if (b && (i === 1 || i === 5 || i === 9)) leader(b, lane, sign, sign < 0 ? ice : lilac);
+          end = Math.min(0.985, b?.to ?? 1),
+          head = fract(world * (0.034 + 0.002 * i) + i * 0.173 + (sign > 0 ? 0.51 : 0));
+        comet(Math.max(start, head - 0.16), Math.min(end, head), lane, sign, b, col, i % 3 ? 0.9 : 1.2, ends(head) * (i % 3 ? 0.7 : 1));
+        // While the frame grows, three lanes are led by a brighter comet at the advancing tip.
+        if (b && (i === 1 || i === 5 || i === 9))
+          comet(Math.max(b.from, b.to - 0.09), b.to, lane, sign, b, sign < 0 ? ice : lilac, 1.5, b.bend);
       }
-    const n = w < 430 ? 260 : flecks.length;
-    for (let i = 0; i < n; i++) {
-      const f = flecks[i],
-        u = fract(f.u + world * f.rate),
-        b = forming ? growth(f.rail, f.sign) : null;
-      if (b && (b.q === 0 || u < b.from || u > b.to)) continue;
-      const p = thread(u, f.rail, f.sign, b),
-        q = thread(Math.max(b?.from ?? 0, u - 0.006 - f.size * 0.002), f.rail, f.sign, b);
-      const drift = 0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9);
-      const col = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac,
-        alpha = f.alpha * clamp(Math.min(u, 1 - u) * 16);
-      segment(
-        [
-          [q[0], q[1] + drift],
-          [p[0], p[1] + drift],
-        ],
-        col,
-        f.size * 0.84 + 0.28,
-        alpha * 0.8,
-      );
-      if (i % 10 === 0) flowDot(p[0], p[1] + drift, f.size, col, alpha);
-    }
+    c.globalCompositeOperation = "source-over";
   }
   function assembly() {
     if (t >= HANDOFF) return;

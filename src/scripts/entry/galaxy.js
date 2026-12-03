@@ -17,7 +17,7 @@ function sprite(size, paint) {
   if (k) paint(k, size / 2);
   return b;
 }
-function cloud(rgb) {
+export function cloud(rgb) {
   return sprite(72, (k, m) => {
     const g = k.createRadialGradient(m, m, 0, m, m, m);
     g.addColorStop(0, "rgba(" + rgb + ",.76)");
@@ -29,7 +29,7 @@ function cloud(rgb) {
   });
 }
 // A star is a hot point inside its own colored bloom, not a hard square.
-function spark(hex) {
+export function spark(hex) {
   return sprite(24, (k, m) => {
     const g = k.createRadialGradient(m, m, 0, m, m, m);
     g.addColorStop(0, "#ffffff");
