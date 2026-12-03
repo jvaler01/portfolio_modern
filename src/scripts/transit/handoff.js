@@ -1,5 +1,6 @@
 export const COUNT = 620;
 const key = "portfolio.orbit.v1", historyKey = "portfolio.orbit.departure.v1";
+export { key as HANDOFF_KEY };
 const profiles = {
   "/": [0.50, 0.39, 0.83, -0.27],
   "/experience": [0.42, 0.36, 0.66, -0.54],

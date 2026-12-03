@@ -2,6 +2,7 @@ import { MENU_END } from "./arrival.js";
 import { seeded } from "./random.js";
 import { cell, cells } from "./pixels.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
+import { frameTarget, menuFrames } from "../transit/spiral.js";
 
 export function createTide(field, initialTime) {
   const canvas = field.querySelector("[data-current]");
@@ -47,6 +48,7 @@ export function createTide(field, initialTime) {
     t = initialTime,
     world = t;
   const streamline = (u, lane, sign) => current(u, lane, sign, Math.min(1.6, (w * 0.49) / R), world);
+  menuFrames.set(field, () => w && h ? frameTarget(w, h, R, world) : null);
   const rows = [8, 0, 2, 0, 8, 0, 10, 0, 10, 0, 10, 0, 5, 15, 5, 15, 5, 15, 13, 15, 7, 15, 13];
   function paintSky() {
     if (!sc) return;

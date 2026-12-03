@@ -9,6 +9,9 @@
 }
 html[data-transit] [data-transit-layer] { display: block; }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-spiral-preview] [data-transit-layer] { display: block; }
+  html[data-spiral-preview] [data-scene="menu"] > :is(.portrait, .still, [data-current]) { opacity: 0; }
+  html[data-spiral-preview] .menu-page :is(nav, .identity) { z-index: 9; }
   /* Dissolve the illustration, never its hit targets, navigation or page text. */
   html[data-transit] .galaxy { background-image: none; }
   html[data-transit="out"] [data-transit-field] > :is(canvas, img, picture, .still),
@@ -21,4 +24,19 @@ html[data-transit] [data-transit-layer] { display: block; }
   }
   @keyframes orbit-release { to { opacity: .045; } }
   @keyframes orbit-resolve { 0%, 20% { opacity: .045; } }
+
+  /* The galactic dust moves with its arms. Only release it once the threads are visible. */
+  html[data-transit-shape="spiral-frame"][data-transit="out"] .galaxy > canvas {
+    animation: spiral-dust-release 230ms linear both;
+  }
+  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-sky] { animation: none; }
+  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-current] {
+    animation: current-takeover var(--spiral-settle) linear both;
+  }
+  html[data-transit-shape="spiral-frame"][data-transit="in"] [data-portrait] > svg {
+    animation: portrait-resolve var(--spiral-settle) ease-out both;
+  }
+  @keyframes spiral-dust-release { 0%, 18% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes current-takeover { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes portrait-resolve { 0%, 32% { opacity: 0; } 88%, 100% { opacity: 1; } }
 }

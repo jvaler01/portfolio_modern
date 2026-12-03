@@ -1,0 +1,8 @@
+---
+import { HANDOFF_KEY } from "../../scripts/transit/handoff.js";
+import { rails } from "../../scripts/transit/spiral.js";
+import primeMenu from "../../scripts/transit/prime-menu.js?raw";
+const ends = rails.map(r => [r.end, r.ink]);
+---
+<!-- Paint the previous document's threads before showing the menu or waiting for its modules. -->
+<script is:inline data-key={HANDOFF_KEY} data-ends={JSON.stringify(ends)} set:html={primeMenu}></script>

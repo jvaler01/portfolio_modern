@@ -26,8 +26,8 @@ const {
         <title>{title}</title>
     </head>
     <body>
-        <slot />
         <canvas data-transit-layer aria-hidden="true" width="1" height="1"></canvas>
+        <slot />
         <script>
             import { installTransit } from '../scripts/transit/index.js';
             installTransit();

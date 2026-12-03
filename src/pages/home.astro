@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import SceneIdentity from '../components/entry/SceneIdentity.astro';
 import Portrait from '../components/menu/Portrait.astro';
 import StillCurrent from '../components/menu/StillCurrent.astro';
+import SpiralFirstPaint from '../components/menu/SpiralFirstPaint.astro';
 
 const destinations = [
   { href: "/about", label: "Sobre mí", bearing: "nw" },
@@ -12,6 +13,7 @@ const destinations = [
 ];
 ---
 <Layout title="Menú | Jorge Valero Martín">
+  <SpiralFirstPaint />
   <main class="menu-page">
     <div class="map">
       <div class="space" data-transit-field data-scene="menu">
@@ -35,16 +37,16 @@ const destinations = [
 <style>
   .menu-page {
     display: grid; grid-template-rows: minmax(20rem, 1fr) auto; min-height: 100svh;
-    color: #f3f2ff; background: #101126;
+    color: #f3f2ff; background: var(--background);
   }
   .map { position: relative; }
   .space {
     container-type: size; position: absolute; inset: 0; isolation: isolate; overflow: hidden;
-    background: radial-gradient(ellipse at 32% 26%, #1d457733, transparent 58%),
-      linear-gradient(180deg, #0c1833, #152d4d 39%, #27213f 72%, #101126);
+    background: radial-gradient(ellipse at 48% 45%, #20365442, transparent 53%),
+      radial-gradient(ellipse at 55% 61%, #32244736, transparent 45%), var(--background);
   }
   .space canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .space [data-sky] { z-index: 0; opacity: .20; }
+  .space [data-sky] { z-index: 0; opacity: .105; }
   .space [data-current] { z-index: 2; }
   nav {
     position: absolute; inset: 0; pointer-events: none;

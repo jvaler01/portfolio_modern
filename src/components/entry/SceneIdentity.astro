@@ -23,7 +23,7 @@ const { centered = false } = Astro.props;
   }
   .identity h1 { font-size: clamp(1.45rem, 2.45vw, 2.3rem); font-weight: 400; line-height: 1.1; letter-spacing: -.025em; color: #eff4ff; }
   .identity p { margin: .26rem 0 0; color: #b7c8e0; font-size: clamp(.94rem, 1.25vw, 1.08rem); }
-  .centered { justify-content: center; text-align: center; border: 0; background: #101126; padding-top: .5rem; }
+  .centered { justify-content: center; text-align: center; border: 0; background: var(--background); padding-top: .5rem; }
   .centered .playback { position: absolute; right: clamp(1.25rem, 4vw, 4rem); }
   .identity::before {
     content: ''; position: absolute; inset: 0 auto auto clamp(1.25rem, 4vw, 4rem);

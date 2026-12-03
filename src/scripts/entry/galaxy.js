@@ -1,4 +1,5 @@
 import { seeded } from "../menu/random.js";
+import { entrySpirals } from "../transit/spiral.js";
 
 export function createGalaxy(output, assembled = false) {
   const c = output.getContext("2d");
@@ -96,10 +97,11 @@ export function createGalaxy(output, assembled = false) {
     R = 1,
     compact = false,
     time = 0,
-    formed = assembled ? duration : 0;
+    formed = assembled ? duration : 0,
+    opening = null;
   const xy = { x: 0, y: 0 };
   // All layers use this same inclined disk. Loose grains retain their identity as the three arms wind in.
-  function project(arm, u, v, z, j, phase) {
+  function project(arm, u, v, z, j, phase, peel = opening ?? 0) {
     const f = ease((formed - 0.62 * u - 0.13 * (1 + j * 0.5)) / (duration - 0.85)),
       loose = 1 - f;
     const winding =
@@ -110,13 +112,13 @@ export function createGalaxy(output, assembled = false) {
     const a =
       (arm * tau) / 3 -
       0.54 +
-      winding * (1 - 0.79 * loose) +
+      winding * (1 - 0.79 * loose) - peel * (0.08 + 1.38 * u) +
       v * (0.76 + 0.25 * u) +
       loose * j * (0.87 + 0.28 * u) +
       time * 0.026 +
       0.025 * Math.sin(u * 12 + time * 0.27 + phase);
     const r =
-      R *
+      R * (1 - peel * (0.06 + 0.16 * u)) *
       (0.097 +
         1.04 * u +
         0.014 * Math.sin(10 * u + arm * 3.1) +
@@ -125,7 +127,9 @@ export function createGalaxy(output, assembled = false) {
       y = 0.58 * r * Math.sin(a) + R * (z + loose * j * 0.17);
     xy.x = cx + x * 0.953 + y * 0.302;
     xy.y = cy - x * 0.302 + y * 0.953;
+    return xy;
   }
+  entrySpirals.set(output, { project, open(value) { opening = value; } });
   function stamp(im, x, y, sx, sy, alpha) {
     c.globalAlpha = Math.min(1, Math.max(0, alpha));
     c.drawImage(im, x - sx / 2, y - sy / 2, sx, sy);
@@ -231,8 +235,10 @@ export function createGalaxy(output, assembled = false) {
       output.height = Math.round(h * ratio);
     },
     draw(dt, still) {
-      time += dt;
-      formed = still ? duration : Math.min(duration, formed + dt);
+      if (opening === null) {
+        time += dt;
+        formed = still ? duration : Math.min(duration, formed + dt);
+      }
       drawGalaxy();
     },
   };
