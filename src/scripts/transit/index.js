@@ -149,16 +149,16 @@ export function installTransit() {
     });
     return EXIT_SPAN;
   }
-  // Between the menu and Experience the scenes' own stars cross too, as the particle packet.
+  // Between the menu and a section the scenes' own stars cross too, as the particle packet.
   function lift(href, vw, vh) {
-    if (path !== "/experience" && route(href) !== "/experience") return null;
+    if (path === "/" || route(href) === "/") return null;
     const points = liveScenes.get(field)?.carriers?.();
     if (points?.length !== COUNT || !size()) return null;
     const unit = (n) => Math.round(Math.max(0, Math.min(1, n)) * 1e5) / 1e5;
     const stars = points.map(([x, y, ink]) => [unit(x / vw), unit(y / vh), ink]);
     try { return saveHandoff(sessionStorage, location.href, href, stars) ? stars : null; } catch { return null; }
   }
-  // Back on the menu, Experience's stars fly into the live frame's dust, each to the star it left from.
+  // Back on the menu, a section's stars fly into the live frame's dust, each to the star it left from.
   function landOnFrame(points) {
     const from = points.map(([x, y, ink]) => [x * width, y * height, ink]);
     return p => {

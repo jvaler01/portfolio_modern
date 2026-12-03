@@ -19,12 +19,17 @@ function recorder() {
     createLinearGradient: () => ({addColorStop() {}}), createRadialGradient: () => ({addColorStop() {}})};
   return new Proxy(raw, {get: (o, k) => k in o ? o[k] : () => {}});
 }
+// Installs a fake document for the whole run, including asynchronous ones.
 function withDocument(run) {
   const original = globalThis.document;
+  const restore = () => { if (original === undefined) delete globalThis.document; else globalThis.document = original; };
+  globalThis.document = {createElement: () => ({getContext: () => recorder()})};
   try {
-    globalThis.document = {createElement: () => ({getContext: () => recorder()})};
-    return run();
-  } finally { if (original === undefined) delete globalThis.document; else globalThis.document = original; }
+    const result = run();
+    if (result?.then) return result.finally(restore);
+    restore();
+    return result;
+  } catch (error) { restore(); throw error; }
 }
 const hex = n => "#" + n.toString(16).padStart(6, "0");
 
@@ -105,4 +110,65 @@ test("leaving, the dish hands over its own grains first, then points along the b
     expect(arc.at(-1)[0]).toBeGreaterThan(arc[0][0]);
     expect(arc.at(-1)[1]).toBeGreaterThan(arc[0][1]);
   });
+});
+
+async function chipWith(frame) {
+  const { readFileSync } = await import("node:fs");
+  const { createChip } = await import("../src/scripts/technologies/chip.js");
+  const { families } = await import("../src/utils/data/technologiesData.ts");
+  const masks = new Uint8Array(readFileSync(new URL("../public/images/scenes/technologies/marks.bin", import.meta.url)));
+  const ctx = recorder();
+  const canvas = {getBoundingClientRect: () => ({left: 0, top: 0, width: frame.w, height: frame.h})};
+  const chip = createChip(canvas, ctx, families, masks);
+  chip.resize(900, 420, 1, frame);
+  return {chip, ctx};
+}
+function withImageData(run) {
+  const original = globalThis.ImageData;
+  globalThis.ImageData = class { constructor(data, w, h) { Object.assign(this, {data, width: w, height: h}); } };
+  return Promise.resolve(run()).finally(() => { if (original === undefined) delete globalThis.ImageData; else globalThis.ImageData = original; });
+}
+
+test("arriving, the chip's first frame is exactly the crossing stars, then they fly into its rings and tracks", async () => {
+  await withDocument(() => withImageData(async () => {
+    const frame = {x: -80, y: -110, w: 1100, h: 760};
+    const {chip, ctx} = await chipWith(frame);
+    const points = Array.from({length: COUNT}, (_, i) => [30 + (i * 41) % 1020, 50 + (i * 29) % 660,
+      i < SPLIT ? (i % 5 ? 0xac95ef : 0xddceff) : (i % 3 ? 0x76cfff : 0xcef1ff)]);
+    chip.arrive(points);
+    ctx.fills.length = 0;
+    chip.draw(0, false);
+    const at = new Map();
+    for (const f of ctx.fills) {
+      const key = Math.round(f.x * 10) + ":" + Math.round(f.y * 10);
+      if (!at.has(key) || f.alpha > at.get(key).alpha) at.set(key, f);
+    }
+    points.forEach(([x, y, ink], i) => {
+      const f = at.get(Math.round(x * 10) + ":" + Math.round(y * 10));
+      expect(f).toBeDefined();
+      expect(f.fill).toBe(hex(ink));
+      expect(f.size).toBeCloseTo(carrierSize(i), 6);
+      expect(f.alpha).toBeCloseTo(i % 3 ? .8 : 1, 6);
+    });
+    ctx.fills.length = 0;
+    chip.draw(3, false);
+    const left = new Set(ctx.fills.map(f => Math.round(f.x * 10) + ":" + Math.round(f.y * 10)));
+    expect(points.filter(([x, y]) => left.has(Math.round(x * 10) + ":" + Math.round(y * 10))).length).toBeLessThan(COUNT * .02);
+  }));
+});
+
+test("leaving, the chip hands over its body rings first, then its circuit tracks", async () => {
+  await withDocument(() => withImageData(async () => {
+    const {chip} = await chipWith({x: -80, y: -110, w: 1100, h: 760});
+    chip.draw(0, true);
+    const points = chip.carriers();
+    expect(points).toHaveLength(COUNT);
+    for (const [x, y, ink] of points) {
+      expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+      expect(Number.isInteger(ink) && ink >= 0 && ink <= 0xffffff).toBe(true);
+    }
+    const body = new Set([0x76a2ff, 0xb8eeff]), tracks = new Set([0x76a2ff, 0xa3caff, 0x8d9af4, 0xb8eeff]);
+    expect(points.slice(0, SPLIT).every(([, , ink]) => body.has(ink))).toBe(true);
+    expect(points.slice(SPLIT).every(([, , ink]) => tracks.has(ink))).toBe(true);
+  }));
 });

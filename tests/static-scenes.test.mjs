@@ -49,13 +49,13 @@ test('every native page offers one artwork and one decorative handoff surface', 
     }
 });
 
-test('only the pages that share the galaxy (cover, menu, Experience) opt into cross-document view transitions', async () => {
+test('only the pages that share the galaxy (cover, menu, Experience, Technologies) opt into cross-document view transitions', async () => {
     for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
         const html = await page(route), sheets = [];
         await new HTMLRewriter().on('link[rel="stylesheet"]', { element(node) {
             sheets.push(node.getAttribute('href'));
         }}).transform(new Response(html)).text();
         const css = await Promise.all(sheets.map(url => Bun.file(join(dist, url)).text()));
-        expect([html, ...css].join('\n').includes('@view-transition')).toBe(['', 'home', 'experience'].includes(route));
+        expect([html, ...css].join('\n').includes('@view-transition')).toBe(['', 'home', 'experience', 'technologies'].includes(route));
     }
 });

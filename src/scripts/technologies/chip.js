@@ -1,4 +1,6 @@
 import { project as plane, sat, ease, mix, morph, sampleMask } from './projection.js';
+import { carrierAlpha, carrierSize, inkColor, SPLIT } from '../transit/crossing.js';
+import { COUNT } from '../transit/handoff.js';
 
 export function createChip(canvas, c, families, masks) {
   const TAU = Math.PI * 2;
@@ -40,9 +42,7 @@ export function createChip(canvas, c, families, masks) {
     }),
   );
   const wires = banks.flat(),
-    grain = [],
-    sky = document.createElement('canvas'),
-    stars = [];
+    grain = [];
   const ring = (r, z, cut = 0.1) =>
     wire([
       [-r + cut * 1.8, -r, z],
@@ -93,7 +93,8 @@ export function createChip(canvas, c, families, masks) {
       b = rand() - 0.5;
     return [a, b, rand()];
   });
-  for (let i = 0; i < 620; i++) stars.push([rand(), rand(), rand(), rand(), rand()]);
+  // Grains along the circuit wires come first; the rest ride the chip's body rings.
+  const wireGrains = wires.length * (14 + 6 + 8);
 
   const allNames = families.flatMap((family) => family.items);
   const logoCache = new Map();
@@ -115,6 +116,13 @@ export function createChip(canvas, c, families, masks) {
     from = art.points,
     to = from,
     change = 5;
+  // The canvas may span more than the chip's field (so crossing stars stay visible anywhere on screen):
+  // OX, OY place the field's origin inside it, CW x CH is its full size.
+  let OX = 0,
+    OY = 0,
+    CW = 1,
+    CH = 1,
+    landing = null;
   let age = 0.12,
     clock = 0,
     W = 1,
@@ -156,17 +164,6 @@ export function createChip(canvas, c, families, masks) {
     k.fillStyle = g;
     k.fillRect(-1, -1, 2, 2);
     k.restore();
-  }
-  function plate() {
-    sky.width = canvas.width;
-    sky.height = canvas.height;
-    const k = sky.getContext('2d');
-    k.scale(D, D);
-    k.fillStyle = '#080d1a';
-    k.fillRect(0, 0, W, H);
-    fog(k, X, Y, W * 0.6, H * 0.64, '35,61,107', 0.55);
-    fog(k, X - S * 0.89, Y + S * 0.16, S * 1.15, S * 0.62, '63,47,107', 0.23);
-    k.globalAlpha = 1;
   }
   function shape(pts) {
     c.beginPath();
@@ -237,14 +234,9 @@ export function createChip(canvas, c, families, masks) {
     c.setTransform(D, 0, 0, D, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    c.drawImage(sky, 0, 0, W, H);
-    for (const [x, y, a, b, f] of stars) {
-      const s = 0.41 + b * b * 0.95,
-        drift = clock * (0.09 + 0.055 * b) + TAU * f;
-      c.globalAlpha = 0.12 + 0.48 * a * a;
-      c.fillStyle = f < 0.21 ? '#bdaee0' : '#a8c6f4';
-      c.fillRect(x * W + (2 + 5 * b) * Math.sin(drift + 4 * y), y * H + (1.6 + 3 * b) * Math.cos(drift + 5 * x), s, s);
-    }
+    // The night and its stars belong to the shared galaxy behind the page; the chip keeps only its own light.
+    c.clearRect(0, 0, CW, CH);
+    c.setTransform(D, 0, 0, D, OX * D, OY * D);
     lift = 0.08 + 0.92 * stage(0.46, 1.5);
     c.lineJoin = 'round';
     c.lineCap = 'round';
@@ -345,20 +337,30 @@ export function createChip(canvas, c, families, masks) {
         );
     }
     c.globalCompositeOperation = 'lighter';
-    for (const g of grain) {
-      const m = ease((age - g.start) / g.travel),
+    grain.forEach((g, n) => {
+      // A landing grain leaves its crossing star sooner, from exactly where that star was, in its color and size.
+      const land = landing?.grains[n],
+        m = land ? ease((age - landing.at - g.start * 0.42) / (g.travel * 0.8)) : ease((age - g.start) / g.travel),
         slide = 0.41 * Math.sin(clock * (0.63 + 0.39 * g.b) + g.tw),
         [tx, ty] = pos(g.p.map((x, i) => x + g.tangent[i] * slide)),
-        bx = W * (g.a * 1.1 - 0.05),
-        by = H * (0.68 - 0.35 * g.a + 0.1 * Math.sin(g.a * 8)) + (g.b - 0.5) * H * 0.42;
+        bx = land ? land[0] : W * (g.a * 1.1 - 0.05),
+        by = land ? land[1] : H * (0.68 - 0.35 * g.a + 0.1 * Math.sin(g.a * 8)) + (g.b - 0.5) * H * 0.42;
       const curl = Math.sin(Math.PI * m) * (1 - m),
         x = mix(bx, tx, m) + S * curl * 0.42 * Math.sin(g.tw + 2.7 * m),
-        y = mix(by, ty, m) + S * curl * 0.43 * Math.cos(g.tw + 3.4 * m);
+        y = mix(by, ty, m) + S * curl * 0.43 * Math.cos(g.tw + 3.4 * m),
+        settled = g.dim * (0.35 + 0.59 * m) * (0.85 + 0.15 * Math.sin(clock * 0.91 + g.tw)),
+        size = g.r * (W < 430 ? 0.82 : 1);
+      if (land) {
+        c.fillStyle = m < 0.5 ? land[2] : g.col;
+        c.globalAlpha = land[3] + (settled - land[3]) * m;
+        const s = land[4] + (size - land[4]) * m;
+        c.fillRect(x - s / 2, y - s / 2, s, s);
+        return;
+      }
       c.fillStyle = g.col;
-      c.globalAlpha = g.dim * (0.35 + 0.59 * m) * (0.85 + 0.15 * Math.sin(clock * 0.91 + g.tw));
-      const s = g.r * (W < 430 ? 0.82 : 1);
-      c.fillRect(x - s / 2, y - s / 2, s, s);
-    }
+      c.globalAlpha = settled;
+      c.fillRect(x - size / 2, y - size / 2, size, size);
+    });
     const ink = logoCloud(),
       flash = phase > 0.81 && phase < 1.18 ? Math.sin((Math.PI * (phase - 0.81)) / 0.37) : 0,
       cell = Math.max(0.6, Math.min(1.47, S * 0.0117));
@@ -399,12 +401,16 @@ export function createChip(canvas, c, families, masks) {
     }
     c.globalAlpha = 1;
   }
-  function resize(width, height, ratio) {
+  function resize(width, height, ratio, frame = { x: 0, y: 0, w: width, h: height }) {
     W = width;
     H = height;
     D = ratio;
-    canvas.width = Math.round(W * D);
-    canvas.height = Math.round(H * D);
+    OX = -frame.x;
+    OY = -frame.y;
+    CW = frame.w;
+    CH = frame.h;
+    canvas.width = Math.round(CW * D);
+    canvas.height = Math.round(CH * D);
     const all = [...wires.flatMap((w) => w.track.pts), ...ring(0.8, 0.33).pts].map((p) => plane(...p));
     const xs = all.map((p) => p[0]),
       ys = all.map((p) => p[1]),
@@ -418,11 +424,52 @@ export function createChip(canvas, c, families, masks) {
     S = Math.min((W - 2 * margin) / (b - a), (H - top - bot) / (v - u));
     X = W / 2 - (S * (a + b)) / 2;
     Y = (H + top - bot) / 2 - (S * (u + v)) / 2;
-    plate();
   }
+  // Viewport pixels <-> this scene's coordinates, through the canvas's place on screen.
+  const toScene = ([x, y]) => {
+    const box = canvas.getBoundingClientRect();
+    return [x - box.left - OX, y - box.top - OY];
+  };
+  const toViewport = ([x, y]) => {
+    const box = canvas.getBoundingClientRect();
+    return [x + box.left + OX, y + box.top + OY];
+  };
 
   return {
     resize,
+    // Crossing stars in viewport pixels: the first SPLIT become the body rings' grains, the rest the circuit's.
+    arrive(points) {
+      if (points?.length !== COUNT) return;
+      age = 0.12;
+      clock = 0;
+      const body = points.slice(0, SPLIT),
+        circuit = points.slice(SPLIT);
+      landing = {
+        // The landing's own clock starts at the seam, whatever the intro's age.
+        at: age,
+        grains: grain.map((_, n) => {
+          const ring = n >= wireGrains,
+            list = ring ? body : circuit,
+            local = ring ? n - wireGrains : n,
+            k = local % list.length,
+            index = (ring ? 0 : SPLIT) + k,
+            [x, y] = toScene(list[k]);
+          // Only the first grain of each star shows at the seam; the others emerge from it as they part.
+          return [x, y, inkColor(list[k][2]), local < list.length ? carrierAlpha(index) : 0, carrierSize(index)];
+        }),
+      };
+    },
+    // Leaving: grains evenly across the body rings, then across the circuit, in viewport pixels.
+    carriers() {
+      const rings = grain.length - wireGrains,
+        pick = (first, count, i, total) => grain[first + Math.floor(((i + 0.5) * count) / total)];
+      const out = [];
+      for (let i = 0; i < COUNT; i++) {
+        const g = i < SPLIT ? pick(wireGrains, rings, i, SPLIT) : pick(0, wireGrains, i - SPLIT, COUNT - SPLIT);
+        out.push([...toViewport(pos(g.p)), parseInt(g.col.slice(1), 16)]);
+      }
+      return out;
+    },
     draw(dt, reduced) {
       if (reduced) {
         age = 4;
@@ -448,6 +495,7 @@ export function createChip(canvas, c, families, masks) {
       if (immediate) age = 4;
     },
     replay() {
+      landing = null;
       age = 0.12;
       clock = 0;
       change = 5;

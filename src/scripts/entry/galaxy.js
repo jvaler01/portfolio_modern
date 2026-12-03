@@ -68,6 +68,8 @@ export const frames = {
   menu: (w, h, compact) => ({ cx: w * 0.5, cy: h * 0.5, R: compact ? Math.min(w * 0.6, h * 0.56) : Math.min(w * 0.5, h * 0.95) }),
   // Experience: the disk drifts up and to the right, larger and behind the dish, so it reads as sky rather than subject.
   experience: (w, h, compact) => ({ cx: w * 0.64, cy: h * 0.3, R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
+  // Technologies: the disk sinks down and to the left, so the chip sits on the edge of an arm.
+  technologies: (w, h, compact) => ({ cx: w * 0.3, cy: h * 0.72, R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
 };
 
 // The arm shape depends only on (arm, u): tabulate it once instead of a power and three sines per star per frame.

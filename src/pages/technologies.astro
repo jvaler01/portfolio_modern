@@ -1,10 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import GalaxyFirstPaint from '../components/entry/GalaxyFirstPaint.astro';
 import { families } from '../utils/data/technologiesData';
 ---
 
 <Layout title="Tecnologías · Jorge Valero">
-  <main class="page-shell technologies" data-scene="technologies">
+  <GalaxyFirstPaint />
+  <!-- The shared galaxy, the cover's and the menu's own, stays behind the whole page. -->
+  <canvas class="galaxy-sky" data-galaxy aria-hidden="true"></canvas>
+  <main class="page-shell technologies galaxy-section" data-scene="technologies">
     <header class="section-head">
       <h1>Tecnologías</h1>
       <a class="back-link" href="/home">Atrás</a>
@@ -38,9 +42,10 @@ import { families } from '../utils/data/technologiesData';
   .chip-field {
     position: relative; isolation: isolate;
     width: 100%; height: clamp(22rem, 59vh, 39rem);
-    background: #080d1a; overflow: hidden;
   }
-  .chip-field canvas, .chip-fallback { display: block; width: 100%; height: 100%; }
+  /* The chip draws straight on the shared sky; its canvas may span the first screen around the field. */
+  .chip-field canvas { position: absolute; display: block; pointer-events: none; }
+  .chip-fallback { display: block; width: 100%; height: 100%; }
   .chip-fallback { object-fit: contain; }
   .inventory { margin-top: 1.1rem; }
   .inventory section { padding-bottom: 1rem; }

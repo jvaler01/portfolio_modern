@@ -1,5 +1,4 @@
-import { arrivalPoints } from '../transit/handoff.js';
-import { createMotion } from '../motion.ts';
+import { mountSection } from '../transit/section.js';
 import { families } from '../../utils/data/technologiesData.ts';
 import { createChip } from './chip.js';
 
@@ -14,7 +13,7 @@ async function enhance(root) {
   if (!root.isConnected || masks.length !== families.flatMap((f) => f.items).length * 2048) return;
   const chip = createChip(canvas, context, families, masks);
   const pauseButton = field.querySelector('[data-scene-pause]');
-  const motion = createMotion(field, { resize: chip.resize, draw: chip.draw, pauseButton });
+  const motion = mountSection({ page: 'technologies', field, canvas, scene: chip, pauseButton });
 
   const headings = [...root.querySelectorAll('h2')],
     lists = [...root.querySelectorAll('ul')];
@@ -57,7 +56,6 @@ async function enhance(root) {
     motion.render();
   });
   pick(1, 0, false);
-  if (motion.paused || arrivalPoints()) chip.draw(0, true);
   root.setAttribute('data-enhanced', '');
   canvas.hidden = false;
   field.querySelector('.chip-fallback').hidden = true;

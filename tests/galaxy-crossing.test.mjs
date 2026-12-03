@@ -58,6 +58,8 @@ test("the pose runs from the cover's inclined, bright disk to the menu's face-on
   }
   expect(poseOf(3)).toEqual(far);
   expect(POSES["/experience"]).toBe(2);
+  // Every section rests on the same dim ground; only its frame differs.
+  expect(POSES["/technologies"]).toBe(2);
 });
 
 test("the leaving page covers its share of the pose and the arriving page finishes it, in both directions", () => {
@@ -89,7 +91,9 @@ test("only a click between the cover and the menu carries a fresh, well-formed g
   // The galaxy is also Experience's ground, so the menu hands it over there and back.
   expect(isGalaxyCrossing(home, experience)).toBe(true);
   expect(isGalaxyCrossing(experience, home)).toBe(true);
-  for (const [from, to] of [[home, entry + "about"], [home, entry + "technologies"], [entry, experience], [entry, entry],
+  expect(isGalaxyCrossing(home, entry + "technologies")).toBe(true);
+  expect(isGalaxyCrossing(entry + "technologies", home)).toBe(true);
+  for (const [from, to] of [[home, entry + "about"], [entry, experience], [entry, entry + "technologies"], [entry, entry],
     [entry, home + "#x"], [entry, "https://elsewhere.test/home"]])
     expect(isGalaxyCrossing(from, to)).toBe(false);
   const s = storage();
