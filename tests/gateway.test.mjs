@@ -4,12 +4,11 @@ import { initialMenuTime, MENU_END } from "../src/scripts/menu/arrival.js";
 
 const origin = "https://portfolio.test";
 
-test("the gate arrives assembled; a fresh deep link plays the formation", () => {
-  expect(initialMenuTime(origin + "/", origin, "navigate")).toBe(MENU_END);
-  expect(initialMenuTime("", origin, "navigate")).toBe(0);
-  expect(initialMenuTime("https://elsewhere.test/", origin, "navigate")).toBe(0);
-  expect(initialMenuTime(origin + "/", origin, "reload")).toBe(0);
-  expect(initialMenuTime("", origin, "back_forward")).toBe(MENU_END);
+test("entering from the cover or a fresh deep link plays the menu's own formation; history arrives settled", () => {
+  expect(initialMenuTime("navigate")).toBe(0);
+  expect(initialMenuTime("reload")).toBe(0);
+  expect(initialMenuTime(undefined)).toBe(0);
+  expect(initialMenuTime("back_forward")).toBe(MENU_END);
 });
 
 describe("native route links", () => {

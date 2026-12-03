@@ -9,7 +9,8 @@ const field = document.querySelector('[data-scene="menu"]');
 if (field) {
   const navigationType = performance.getEntriesByType("navigation")[0]?.type;
   const crossing = galaxyArrival();
-  const time = arrivalPoints() || crossing ? MENU_END : initialMenuTime(document.referrer, location.origin, navigationType);
+  // The galaxy crossing hands over to the menu's own formation; other scene crossings land on a settled menu.
+  const time = arrivalPoints() ? MENU_END : initialMenuTime(navigationType);
   // The ground is the cover's own galaxy, face-on and dimmed; the tide draws the frame above it.
   const layers = [
     createGalaxy(field.querySelector("[data-sky]"), {

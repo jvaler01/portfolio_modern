@@ -39,19 +39,14 @@ html[data-transit]:not([data-transit-shape]) [data-transit-layer] { display: blo
   }
   @keyframes gate-core { from { opacity: 0; scale: .78; } }
 
-  /* Menu: the portrait and its frame threads open out of the core; the links settle at their bearings. */
+  /* Menu: leaving, the portrait and its frame fold into the core; arriving, the menu's own formation builds them
+     (pixels assemble, the frame grows from its knot) while the links settle at their bearings. */
   html[data-transit-shape="galaxy"][data-transit="out"] [data-portrait] > svg {
     animation: portrait-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
-  }
-  html[data-transit-shape="galaxy"][data-transit="in"] [data-portrait] > svg {
-    animation: portrait-core 640ms 120ms cubic-bezier(.16, 1, .3, 1) both;
   }
   @keyframes portrait-core { from { opacity: 0; scale: .42; } }
   html[data-transit-shape="galaxy"][data-transit="out"] [data-current] {
     animation: threads-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
-  }
-  html[data-transit-shape="galaxy"][data-transit="in"] [data-current] {
-    animation: threads-core 700ms 150ms cubic-bezier(.16, 1, .3, 1) both;
   }
   @keyframes threads-core { from { opacity: 0; scale: .18 .4; } }
   html[data-transit-shape="galaxy"] .menu-page nav a[data-bearing] { --core-x: 1; --core-y: 1; }

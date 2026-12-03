@@ -1,12 +1,6 @@
 export const MENU_END = 3.8;
 
-export function initialMenuTime(referrer, origin, navigationType) {
-  if (navigationType === "back_forward") return MENU_END;
-  if (!referrer || navigationType === "reload") return 0;
-  try {
-    const source = new URL(referrer);
-    return source.origin === origin && source.pathname === "/" ? MENU_END : 0;
-  } catch {
-    return 0;
-  }
+// A fresh arrival, including Entrar from the cover, plays the menu's own formation; history returns settled.
+export function initialMenuTime(navigationType) {
+  return navigationType === "back_forward" ? MENU_END : 0;
 }
