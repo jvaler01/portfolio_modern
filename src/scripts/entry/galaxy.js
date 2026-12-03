@@ -1,7 +1,6 @@
-import { OPENING_SECONDS } from "./navigation.js";
 import { seeded } from "../menu/random.js";
 
-export function createGalaxy(output, cover) {
+export function createGalaxy(output, assembled = false) {
   const c = output.getContext("2d");
   if (!c) return null;
   const tau = Math.PI * 2,
@@ -14,8 +13,7 @@ export function createGalaxy(output, cover) {
     bell = () => rnd() + rnd() + rnd() - 1.5;
   const inks = ["#6687b6", "#839dd4", "#92b9e8", "#b1d5f4", "#d9e8ff", "#c2b9e5", "#eef7ff"],
     gas = ["75,115,187", "81,143,212", "111,143,204", "119,109,184", "180,205,235"];
-  const duration = 2.3,
-    crossing = OPENING_SECONDS;
+  const duration = 2.3;
   function cloud(rgb) {
     const b = document.createElement("canvas");
     b.width = b.height = 72;
@@ -98,11 +96,10 @@ export function createGalaxy(output, cover) {
     R = 1,
     compact = false,
     time = 0,
-    formed = 0,
-    passed = -1;
+    formed = assembled ? duration : 0;
   const xy = { x: 0, y: 0 };
   // All layers use this same inclined disk. Loose grains retain their identity as the three arms wind in.
-  function project(arm, u, v, z, j, phase, open) {
+  function project(arm, u, v, z, j, phase) {
     const f = ease((formed - 0.62 * u - 0.13 * (1 + j * 0.5)) / (duration - 0.85)),
       loose = 1 - f;
     const winding =
@@ -117,17 +114,15 @@ export function createGalaxy(output, cover) {
       v * (0.76 + 0.25 * u) +
       loose * j * (0.87 + 0.28 * u) +
       time * 0.026 +
-      0.025 * Math.sin(u * 12 + time * 0.27 + phase) -
-      open * (0.29 + 0.48 * (1 - u));
+      0.025 * Math.sin(u * 12 + time * 0.27 + phase);
     const r =
       R *
       (0.097 +
         1.04 * u +
         0.014 * Math.sin(10 * u + arm * 3.1) +
-        loose * (0.18 + 0.17 * j + 0.12 * u) +
-        open * (0.23 + 0.16 * u));
+        loose * (0.18 + 0.17 * j + 0.12 * u));
     const x = r * Math.cos(a),
-      y = 0.58 * r * Math.sin(a) * (1 - 0.32 * open) + R * (z + loose * j * 0.17);
+      y = 0.58 * r * Math.sin(a) + R * (z + loose * j * 0.17);
     xy.x = cx + x * 0.953 + y * 0.302;
     xy.y = cy - x * 0.302 + y * 0.953;
   }
@@ -138,8 +133,7 @@ export function createGalaxy(output, cover) {
   function drawGalaxy() {
     if (!c || !w || !h) return;
 
-    const open = passed < 0 ? 0 : ease(passed / crossing),
-      build = ease(formed / duration);
+    const build = ease(formed / duration);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
@@ -161,10 +155,10 @@ export function createGalaxy(output, cover) {
         u = frac(p.u + time * 0.0053),
         s = R * p.r * (1 + u * 0.44),
         life = ease(u / 0.06) * ease((1 - u) / 0.09);
-      project(p.arm, u, p.v, p.z, p.j, p.phase, open);
+      project(p.arm, u, p.v, p.z, p.j, p.phase);
       const x = xy.x,
         y = xy.y;
-      project(p.arm, u + 0.009, p.v, p.z, p.j, p.phase, open);
+      project(p.arm, u + 0.009, p.v, p.z, p.j, p.phase);
       c.save();
       c.translate(x, y);
       c.rotate(Math.atan2(xy.y - y, xy.x - x));
@@ -178,7 +172,7 @@ export function createGalaxy(output, cover) {
       const p = stars[i],
         u = frac(p.u + time * p.speed),
         life = ease(u / 0.035) * ease((1 - u) / 0.073);
-      project(p.arm, u, p.v, p.z, p.j, p.phase, open);
+      project(p.arm, u, p.v, p.z, p.j, p.phase);
       const x = xy.x,
         y = xy.y;
       if (x < 0 || x > w || y < 0 || y > h) continue;
@@ -208,7 +202,7 @@ export function createGalaxy(output, cover) {
         const f = j / 16,
           u = tail + f * p.len * (1 - tail),
           v = p.v + 0.022 * Math.sin(u * 19 + 0.32 * time + p.phase);
-        project(p.arm, u, v, p.z, p.j, p.phase, open);
+        project(p.arm, u, v, p.z, p.j, p.phase);
         if (j) c.lineTo(xy.x, xy.y);
         else c.moveTo(xy.x, xy.y);
       }
@@ -223,10 +217,6 @@ export function createGalaxy(output, cover) {
     }
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
-    if (open > 0.62) {
-      c.fillStyle = "rgba(13,20,39," + 0.48 * ease((open - 0.62) / 0.38) + ")";
-      c.fillRect(0, 0, w, h);
-    }
   }
   return {
     resize(width, height, dpr) {
@@ -243,8 +233,6 @@ export function createGalaxy(output, cover) {
     draw(dt, still) {
       time += dt;
       formed = still ? duration : Math.min(duration, formed + dt);
-      const opening = cover.dataset.opening;
-      passed = opening === undefined ? -1 : (performance.now() - Number(opening)) / 1000;
       drawGalaxy();
     },
   };

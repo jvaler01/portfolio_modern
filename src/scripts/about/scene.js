@@ -1,3 +1,4 @@
+import { arrivalPoints } from '../transit/handoff.js';
 import { createMotion } from '../motion';
 import { clamp, finish, seeded, start, study } from './pieces.js';
 import { makePortrait } from './portrait.js';
@@ -16,7 +17,7 @@ export function mountAbout(root) {
         phase: noise() * 2 * Math.PI, bright: noise(), size: .6 + 1.55 * noise(),
     }));
     let w, h, center, small, paint, lastTime, staticStudy = false, previousReduced;
-    let time = start, ambient = 0;
+    let time = arrivalPoints() ? finish : start, ambient = 0;
 
     function resize(width, height, dpr) {
         w = width; h = height; small = w <= 600; center = w * (small ? .5 : .68);

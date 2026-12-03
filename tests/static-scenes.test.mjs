@@ -33,3 +33,18 @@ test('all six career records and 26 technologies are already in the readable sta
     expect(await count('experience', 'main article:not([hidden])')).toBe(6);
     expect(await count('technologies', 'main ul:not([hidden]) > li')).toBe(26);
 });
+
+test('every native page offers one artwork and one decorative handoff surface', async () => {
+    for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
+        let fields = 0, layers = 0;
+        await new HTMLRewriter()
+            .on('main [data-transit-field]', { element() { fields++; } })
+            .on('body > canvas[data-transit-layer]', { element(node) {
+                layers++;
+                expect(node.getAttribute('aria-hidden')).toBe('true');
+                expect(node.getAttribute('tabindex')).toBeNull();
+            }})
+            .transform(new Response(await page(route))).text();
+        expect([fields, layers]).toEqual([1, 1]);
+    }
+});

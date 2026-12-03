@@ -1,0 +1,24 @@
+[data-transit-layer] {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: none;
+}
+html[data-transit] [data-transit-layer] { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Dissolve the illustration, never its hit targets, navigation or page text. */
+  html[data-transit] .galaxy { background-image: none; }
+  html[data-transit="out"] [data-transit-field] > :is(canvas, img, picture, .still),
+  html[data-transit="out"] [data-transit-field] > .portrait > svg {
+    animation: orbit-release 230ms ease-in both;
+  }
+  html[data-transit="in"] [data-transit-field] > :is(canvas, img, picture, .still),
+  html[data-transit="in"] [data-transit-field] > .portrait > svg {
+    animation: orbit-resolve 440ms ease-out both;
+  }
+  @keyframes orbit-release { to { opacity: .045; } }
+  @keyframes orbit-resolve { 0%, 20% { opacity: .045; } }
+}

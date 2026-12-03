@@ -1,5 +1,6 @@
 ---
 import '../styles/instruments.css';
+import '../styles/transit.css';
 
 interface Props {
     title: string;
@@ -24,7 +25,14 @@ const {
         <link rel="preload" href="/fonts/Scada-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous" />
         <title>{title}</title>
     </head>
-    <body><slot /></body>
+    <body>
+        <slot />
+        <canvas data-transit-layer aria-hidden="true" width="1" height="1"></canvas>
+        <script>
+            import { installTransit } from '../scripts/transit/index.js';
+            installTransit();
+        </script>
+    </body>
 </html>
 
 <style is:global>

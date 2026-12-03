@@ -1,51 +1,48 @@
-export const OPENING_SECONDS = 0.46;
+import { isSceneEdge } from "../transit/handoff.js";
 
-// The crossing is decorative: navigation must never depend on an animation frame.
-export function bindGate(link, field, isStill) {
-  const doc = link.ownerDocument;
+export const EXIT_MS = 230;
+
+// A native document owns its link until we have a drawable, transferable crossing.
+export function bindNavigation(doc, { still, start, finish, reset }) {
   const win = doc.defaultView;
-  let timer = null;
-  let departed = false;
-
-  function reset() {
+  let timer, pending, assigned = false;
+  function clear(keepPacket = false) {
     win.clearTimeout(timer);
-    timer = null;
-    departed = false;
-    delete field.dataset.opening;
+    pending = undefined;
+    assigned = false;
+    reset(keepPacket);
   }
-
-  function finish() {
-    if (timer === null || departed) return;
+  function go() {
+    if (!pending || assigned) return;
     win.clearTimeout(timer);
-    timer = null;
-    departed = true;
-    win.location.assign(link.href);
+    assigned = true;
+    try { finish(); } finally {
+      // A stopped navigation (e.g. Escape while loading) must not strand the old page.
+      timer = win.setTimeout(clear, 1600);
+      win.location.assign(pending);
+    }
   }
-
-  link.addEventListener("click", (event) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.metaKey ||
-      isStill() ||
-      doc.hidden
-    )
+  doc.addEventListener("click", event => {
+    const link = event.target?.closest?.("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || (link.target && link.target !== "_self") ||
+        link.hasAttribute("download")) return;
+    if (still() || doc.hidden || !isSceneEdge(win.location.href, link.href)) {
+      if (pending) clear();
       return;
+    }
+    if (pending) { event.preventDefault(); return; }
+    if (!start(link.href)) return;
     event.preventDefault();
-    if (timer !== null || departed) return;
-    field.dataset.opening = String(performance.now());
-    timer = win.setTimeout(finish, OPENING_SECONDS * 1000);
+    pending = link.href;
+    timer = win.setTimeout(go, EXIT_MS);
   });
-
-  doc.addEventListener("visibilitychange", () => {
-    if (doc.hidden) finish();
+  win.navigation?.addEventListener("navigate", () => {
+    if (pending && !assigned) clear();
   });
-  win.addEventListener("pagehide", reset);
-  win.addEventListener("pageshow", (event) => {
-    if (event.persisted) reset();
-  });
-  return finish;
+  const interrupt = () => { if (pending) go(); else clear(); };
+  doc.addEventListener("visibilitychange", () => { if (doc.hidden) interrupt(); });
+  win.addEventListener("pagehide", () => clear(assigned));
+  win.addEventListener("pageshow", event => { if (event.persisted) clear(); });
+  return interrupt;
 }

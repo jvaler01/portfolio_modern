@@ -8,7 +8,9 @@ A five-screen, space-inspired portfolio built with Astro and Bun. Start at `/` a
 | `/experience` | A radio dish follows six career stages and their projects. |
 | `/technologies` | Technology logos are etched onto an isometric chip. |
 
-All artwork is served locally. Navigation and content work without JavaScript; animation is an enhancement. Reduced motion keeps the scenes still, and the pause control remembers the visitor's choice for the current browser tab.
+All artwork is served locally. Follow a compass link and particles leave the current illustration, travel along an orbit and settle into the next one. Opening a route directly plays that scene's own entrance. The portfolio still uses native pages, not a client-side router.
+
+Pause or enable reduced motion to navigate immediately without a crossing. The pause key remembers the choice for this tab. The CV, social links and opening a link in a new tab retain their standard browser behavior. Without JavaScript, the artwork, navigation and portfolio content are still available.
 
 ## Run locally
 

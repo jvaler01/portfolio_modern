@@ -1,3 +1,4 @@
+import { arrivalPoints } from '../transit/handoff.js';
 import { createMotion } from '../motion.ts';
 import { families } from '../../utils/data/technologiesData.ts';
 import { createChip } from './chip.js';
@@ -56,6 +57,7 @@ async function enhance(root) {
     motion.render();
   });
   pick(1, 0, false);
+  if (motion.paused || arrivalPoints()) chip.draw(0, true);
   root.setAttribute('data-enhanced', '');
   canvas.hidden = false;
   field.querySelector('.chip-fallback').hidden = true;

@@ -1,3 +1,4 @@
+import { arrivalPoints } from '../transit/handoff.js';
 import { createMotion } from '../motion';
 import { createDish } from './dish.js';
 import { bindStages, initialStage } from './stages';
@@ -17,7 +18,7 @@ export function initExperience(root: HTMLElement) {
 
     const dish = createDish(canvas, context, buttons.map(button => button.dataset.start!), initialStage);
     const motion = createMotion(field, { ...dish, pauseButton: pause });
-    if (motion.paused) dish.draw(0, true);
+    if (motion.paused || arrivalPoints()) dish.draw(0, true);
     bindStages(buttons, panels, index => {
         dish.select(index, motion.paused || motion.reduced);
         canvas.setAttribute('aria-label', 'Antena orientada hacia ' + buttons[index].getAttribute('aria-label'));
