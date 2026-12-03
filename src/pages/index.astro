@@ -1,32 +1,46 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/Button.astro';
-import StarsInBackground from '../components/StarsInBackground.astro';
+import SceneIdentity from '../components/entry/SceneIdentity.astro';
 ---
-
-<Layout title="Jorge Valero portfolio">
-	<main class="entry">
-		<img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="Jorge Valero Martín" width="200" height="200" transition:name="profile_img" />
-		<Button text="Entrar" href="/home" />
-	</main>
-	<StarsInBackground />
+<Layout title="Jorge Valero Martín | Portfolio">
+  <main class="entry-page">
+    <div class="galaxy" data-scene="entry">
+      <canvas aria-hidden="true"></canvas>
+      <a class="gate" href="/home" referrerpolicy="same-origin">Entrar</a>
+    </div>
+    <SceneIdentity />
+  </main>
 </Layout>
 
-<style>
-	.entry {
-		position: relative;
-		z-index: 1;
-		min-height: 100svh;
-		display: grid;
-		place-content: center;
-		justify-items: center;
-		gap: 2rem;
-		padding: 1rem;
-	}
+<script>
+  import '../scripts/entry/index.js';
+</script>
 
-	img {
-		max-width: 100%;
-		height: auto;
-		border-radius: 50%;
-	}
+<style>
+  .entry-page {
+    min-height: 100svh; display: grid; grid-template-rows: minmax(17rem, 1fr) auto;
+    background: #080d18; color: #eff4ff;
+  }
+  .galaxy {
+    position: relative; isolation: isolate; overflow: hidden;
+    background: #080d18 url('/images/scenes/entry-galaxy.webp') center / cover no-repeat;
+  }
+  .galaxy canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .galaxy::after {
+    content: ''; pointer-events: none; position: absolute; z-index: 1; left: 50%; top: 49%;
+    transform: translate(-50%, -50%); width: clamp(9rem, 21vw, 15rem); height: clamp(5rem, 8vw, 7rem);
+    background: radial-gradient(ellipse, #09101af2 4%, #09101bd9 33%, #080e1859 57%, transparent 73%);
+  }
+  .gate {
+    position: absolute; left: 50%; top: 49%; z-index: 2; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; min-height: 55px; padding: .2em .25em .24em;
+    font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1; letter-spacing: -.025em;
+    color: #f5f8ff; text-decoration: none; transition: opacity .16s ease-out;
+  }
+  .gate::after {
+    content: ''; position: absolute; left: 21%; right: 21%; bottom: .06em; height: 1px;
+    background: #a9d2fa; transition: transform .2s ease-out, background .2s ease-out;
+  }
+  .gate:is(:hover, :focus-visible)::after { transform: scaleX(1.34); background: white; }
+  .galaxy[data-opening] .gate { opacity: 0; }
 </style>

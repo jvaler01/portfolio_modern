@@ -1,0 +1,30 @@
+---
+import { streamline, shortEnd } from "../../scripts/menu/current.js";
+
+// The unenhanced route carries the same foreground silhouette, not an empty canvas.
+const paths = [-1, 1].flatMap(sign => [0, .35, .7, 1].map(lane => {
+  const d = Array.from({ length: 41 }, (_, i) => {
+    const [x, y] = streamline(.015 + .97 * i / 40, lane, sign, 1.6, 3.8);
+    return (i ? "L" : "M") + shortEnd(x).toFixed(3) + " " + y.toFixed(3);
+  }).join("");
+  return { d, ink: sign < 0 ? "sky-thread" : "violet-thread" };
+}));
+---
+<svg class="still" viewBox="-1.6 -.8 3.2 1.6" aria-hidden="true">
+  <defs>
+    {["#9edbff", "#c6b0f6"].map((color, i) => <linearGradient id={i ? "violet-thread" : "sky-thread"}>
+      <stop offset="0" stop-color={color} stop-opacity="0"/>
+      <stop offset=".18" stop-color={color} stop-opacity=".85"/>
+      <stop offset=".82" stop-color={color} stop-opacity=".85"/>
+      <stop offset="1" stop-color={color} stop-opacity="0"/>
+    </linearGradient>)}
+  </defs>
+  {paths.map(({ d, ink }) => <path d={d} fill="none" stroke={`url(#${ink})`} stroke-opacity=".68" stroke-width="1" vector-effect="non-scaling-stroke" />)}
+</svg>
+<style>
+  .still {
+    position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(139.2cqw, 143.36cqh); aspect-ratio: 2; pointer-events: none;
+  }
+  :global([data-formation]) .still { display:none; }
+</style>

@@ -1,110 +1,73 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import StarsBackground from '../components/StarsBackground.astro';
----
+import SceneIdentity from '../components/entry/SceneIdentity.astro';
+import Portrait from '../components/menu/Portrait.astro';
+import StillCurrent from '../components/menu/StillCurrent.astro';
 
-<Layout title="Jorge Valero portfolio | Home">
-	<main class="home">
-		<div class="circle">
-			<h1>Jorge Valero Martín</h1>
-			<a class="profile" href="/about" aria-label="Sobre mí">
-				<img src="/images/profile/Pixel_Art_Perfil_no_frame.png" alt="" width="200" height="200" transition:name="profile_img" />
-			</a>
-			<p>Front-End Developer</p>
-		</div>
-		<nav class="menu" aria-label="Principal">
-			<a href="/about" transition:animate="fade">Sobre mí</a>
-			<a href="/experience">Experiencia</a>
-			<a href="/technologies">Tecnologías</a>
-			<a href="/" transition:name="back_button">Salir</a>
-		</nav>
-	</main>
-	<StarsBackground />
+const destinations = [
+  { href: "/about", label: "Sobre mí" },
+  { href: "/experience", label: "Experiencia" },
+  { href: "/technologies", label: "Tecnologías" },
+  { href: "/", label: "Salir" },
+];
+---
+<Layout title="Menú | Jorge Valero Martín">
+  <main class="menu-page">
+    <div class="map">
+      <div class="space" data-scene="menu">
+        <canvas data-sky aria-hidden="true"></canvas>
+        <Portrait />
+        <StillCurrent />
+        <canvas data-current aria-hidden="true"></canvas>
+      </div>
+      <nav aria-label="Principal">
+        {destinations.map(({ href, label }) => <a href={href}>{label}</a>)}
+      </nav>
+    </div>
+    <SceneIdentity centered />
+  </main>
 </Layout>
 
+<script>
+  import '../scripts/menu/index.js';
+</script>
+
 <style>
-	.home {
-		display: grid;
-		grid-template-areas: "menu";
-		min-height: 100svh;
-		color: var(--primary_text);
-	}
-
-	.menu {
-		grid-area: menu;
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-template-rows: repeat(2, minmax(5rem, 1fr));
-	}
-
-	.menu a {
-		display: grid;
-		place-items: center;
-		padding: 1rem 0.5rem;
-		font-size: clamp(1.125rem, 2.2vw, 1.6rem);
-		color: inherit;
-		text-align: center;
-		text-decoration: none;
-	}
-
-	.menu a:nth-child(-n + 2) {
-		border-bottom: 1px solid var(--border);
-	}
-
-	.menu a:is(:hover, :focus-visible) {
-		background: var(--background);
-		text-decoration: underline;
-		text-underline-offset: 0.25em;
-		outline-offset: -4px;
-	}
-
-	.circle {
-		grid-area: menu;
-		place-self: center;
-		z-index: 1;
-		width: min(42vw, 64svh, 42rem);
-		aspect-ratio: 1;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		gap: 1rem;
-		padding: 1.5rem;
-		text-align: center;
-		border: 2px solid var(--border);
-		border-radius: 50%;
-		background: var(--background);
-		box-shadow: inset 0 0 100px var(--circle_shadow);
-	}
-
-	.circle h1 {
-		font-size: clamp(1.125rem, 2.4vw, 1.875rem);
-		line-height: 1.2;
-	}
-
-	.profile {
-		display: block;
-		width: clamp(5rem, 14vw, 12.5rem);
-		border-radius: 50%;
-	}
-
-	.profile img {
-		display: block;
-		width: 100%;
-		height: auto;
-		border-radius: inherit;
-	}
-
-	@media (max-width: 900px), (max-height: 36rem) {
-		.home {
-			grid-template-areas: "profile" "menu";
-			grid-template-rows: auto 1fr;
-		}
-
-		.circle {
-			grid-area: profile;
-			width: min(16rem, calc(100% - 2rem));
-			margin: 1.5rem 0;
-		}
-	}
+  .menu-page {
+    display: grid; grid-template-rows: minmax(20rem, 1fr) auto; min-height: 100svh;
+    color: #f3f2ff; background: #101126;
+  }
+  .map { position: relative; }
+  .space {
+    container-type: size; position: absolute; inset: 0; isolation: isolate; overflow: hidden;
+    background: radial-gradient(ellipse at 32% 26%, #1d457733, transparent 58%),
+      linear-gradient(180deg, #0c1833, #152d4d 39%, #27213f 72%, #101126);
+  }
+  .space canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .space [data-sky] { z-index: 0; opacity: .20; }
+  .space [data-current] { z-index: 2; }
+  nav {
+    position: absolute; inset: 0; pointer-events: none;
+    display: grid; grid-template: 1fr 1fr / 1fr 1fr;
+    align-items: center; padding: 0 clamp(2rem, 8vw, 9.5rem); gap: clamp(5rem, 22svh, 15rem) 2rem;
+  }
+  nav a {
+    display: inline-flex; align-items: center; justify-self: start;
+    min-height: 44px; padding: .2em; width: fit-content; pointer-events: auto;
+    font-size: clamp(1.16rem, 2.05vw, 2rem); color: #e4edff; text-decoration: none;
+  }
+  nav a:nth-child(even) { justify-self: end; }
+  nav a:nth-child(-n+2) { align-self: end; }
+  nav a:nth-child(n+3) { align-self: start; }
+  nav a:is(:hover, :focus-visible) { color: white; text-decoration: underline; text-underline-offset: .27em; }
+  @media (max-width: 39rem) {
+    .map { display: grid; grid-template-rows: minmax(17rem, 1fr) auto; }
+    .space { position: relative; }
+    nav {
+      position: static; place-items: center; justify-content: center;
+      grid-template: auto auto / repeat(2, minmax(0, 9rem));
+      gap: 0 .4rem; padding: .25rem .75rem 1rem;
+    }
+    nav a:nth-child(n) { justify-self: center; align-self: center; font-size: 1.09rem; }
+  }
 </style>

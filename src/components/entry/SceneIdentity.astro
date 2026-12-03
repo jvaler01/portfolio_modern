@@ -1,0 +1,39 @@
+---
+interface Props { centered?: boolean }
+const { centered = false } = Astro.props;
+---
+<footer class:list={["identity", { centered }]}>
+  <div>
+    <h1>Jorge Valero Martín</h1>
+    <p>Front-End Developer</p>
+  </div>
+  <button type="button" class="playback" data-scene-pause hidden>Pausar</button>
+</footer>
+
+<style>
+  .identity {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: clamp(1.05rem, 3.2svh, 2rem) clamp(1.25rem, 4vw, 4rem);
+    border-top: 1px solid #293449;
+    background: #080d18;
+  }
+  .identity h1 { font-size: clamp(1.45rem, 2.45vw, 2.3rem); font-weight: 400; line-height: 1.1; letter-spacing: -.025em; color: #eff4ff; }
+  .identity p { margin: .26rem 0 0; color: #b7c8e0; font-size: clamp(.94rem, 1.25vw, 1.08rem); }
+  .centered { justify-content: center; text-align: center; border: 0; background: #101126; padding-top: .5rem; }
+  .centered .playback { position: absolute; right: clamp(1.25rem, 4vw, 4rem); }
+  .playback {
+    appearance: none; min-height: 44px; padding: .55rem .25rem;
+    border: 0; background: none; font: inherit; color: #c4d2e8; cursor: pointer;
+    text-decoration: underline; text-underline-offset: .28em; text-decoration-color: #697f9f;
+  }
+  .playback[hidden] { display: none; }
+  .playback:hover { color: white; text-decoration-color: #b7deff; }
+  @media (max-width: 35rem) {
+    .centered { flex-direction: column; gap: .3rem; padding-bottom: .65rem; }
+    .centered .playback { position: static; }
+  }
+</style>
