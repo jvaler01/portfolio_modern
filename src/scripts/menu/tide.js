@@ -46,72 +46,41 @@ export function createTide(field, initialTime) {
     t = initialTime,
     world = t;
   const streamline = (u, lane, sign) => current(u, lane, sign, Math.min(1.6, (w * 0.49) / R), world);
-  const CORE = 0.8,
-    skyBlue = "#76cfff",
-    amethyst = "#ac95ef",
-    feathers = new Map();
-  function projection() {
-    c.setTransform(R * dpr, 0, 0, R * dpr, (w * dpr) / 2, (h * dpr) / 2);
-  }
-  function prepareTails() {
-    if (!c || !w) return;
-    projection();
-    const edge = plotX(Math.min(1.6, (w * 0.49) / R)),
-      falloff = (1 - CORE / edge) * 0.5;
-    for (const color of [skyBlue, ice, amethyst, lilac]) {
-      const tint = c.createLinearGradient(-edge, 0, edge, 0);
-      for (const [u, a] of [
-        [0, "00"],
-        [falloff * 0.36, "52"],
-        [falloff * 0.72, "c9"],
-        [falloff, "ff"],
-        [1 - falloff, "ff"],
-        [1 - falloff * 0.72, "c9"],
-        [1 - falloff * 0.36, "52"],
-        [1, "00"],
-      ])
-        tint.addColorStop(u, color + a);
-      feathers.set(color, tint);
-    }
-  }
-  function dye(color, a, b) {
-    return Math.max(Math.abs(a), Math.abs(b)) <= CORE ? color : feathers.get(color);
-  }
-  function segment(ps, color, width, alpha) {
-    if (ps.length < 2 || alpha <= 0) return;
-    c.beginPath();
-    c.moveTo(plotX(ps[0][0]), ps[0][1]);
-    for (let i = 1; i < ps.length; i++) c.lineTo(plotX(ps[i][0]), ps[i][1]);
-    c.strokeStyle = dye(color, ps[0][0], ps[ps.length - 1][0]);
-    c.lineWidth = width / R;
-    c.globalAlpha = clamp(alpha);
-    c.stroke();
-  }
-  function flowDot(x, y, r, color, a) {
-    dot(plotX(x), y, r, dye(color, x, x), a);
-  }
-  function dot(x, y, r, color, a) {
-    if (a <= 0) return;
-    c.fillStyle = color;
-    c.globalAlpha = clamp(a);
-    c.beginPath();
-    c.arc(x, y, r / R, 0, TAU);
-    c.fill();
-  }
+  const skyBlue = "#76cfff",
+    amethyst = "#ac95ef";
+  // Everything is drawn in screen pixels with the same few operations the cover's galaxy already runs
+  // (additive squares, sprites and round-capped single strokes; opaque squares): the browser has prepared
+  // those drawing paths on the cover, so the menu's first frames do not stall compiling new ones.
+  const sx = (x) => w / 2 + R * plotX(x),
+    sy = (y) => h / 2 + R * y;
   function square(x, y, size, color, alpha) {
     if (alpha <= 0) return;
     c.fillStyle = color;
     c.globalAlpha = clamp(alpha);
     c.fillRect(x - size / 2, y - size / 2, size, size);
   }
+  function stamp(im, x, y, size, alpha) {
+    if (alpha <= 0) return;
+    c.globalAlpha = clamp(alpha);
+    c.drawImage(im, x - size / 2, y - size / 2, size, size);
+  }
+  function line(x0, y0, x1, y1, color, width, alpha) {
+    if (alpha <= 0) return;
+    c.strokeStyle = color;
+    c.globalAlpha = clamp(alpha);
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.lineTo(x1, y1);
+    c.stroke();
+  }
   function stars() {
-    const hx = w / (2 * R),
-      hy = h / (2 * R);
     for (const s of points) {
-      const x = (fract(s.x + world * (0.0011 + 0.0018 * s.k)) - 0.5) * hx * 2,
-        y = (s.y - 0.5) * hy * 2 + 0.024 * Math.sin(world * 0.22 + s.k * 8);
-      if (Math.abs(x) < 0.4 && Math.abs(y) < 0.46) continue;
-      dot(x, y, s.s, s.k > 0.89 ? "#d6c9e6" : "#b6ccea", s.a * (0.78 + 0.22 * Math.sin(world * 0.45 + 7 * s.k)));
+      const x = fract(s.x + world * (0.0011 + 0.0018 * s.k)) * w,
+        y = s.y * h + 0.024 * R * Math.sin(world * 0.22 + s.k * 8);
+      if (Math.abs(x - w / 2) < 0.4 * R && Math.abs(y - h / 2) < 0.46 * R) continue;
+      const size = 1.6 * s.s;
+      square(x, y, size, s.k > 0.89 ? "#d6c9e6" : "#b6ccea", s.a * (0.78 + 0.22 * Math.sin(world * 0.45 + 7 * s.k)));
     }
   }
   const KNOT = 0.18;
@@ -123,14 +92,14 @@ export function createTide(field, initialTime) {
       const orbit = (q) => {
         const r = (1 - ease(q)) * (0.085 + 0.035 * (i % 4)),
           a = i * 2.4 + 1.9 * ease(q);
-        return [x + r * Math.cos(a), y + r * 0.78 * Math.sin(a)];
+        return [sx(x + r * Math.cos(a)), sy(y + r * 0.78 * Math.sin(a))];
       };
       const p = orbit(age),
         tail = orbit(Math.max(0, age - 0.095)),
         heat = Math.sin(Math.PI * age),
         col = i % 2 ? ice : lilac;
-      segment([tail, p], col, 0.84, 0.6 * heat);
-      flowDot(p[0], p[1], 0.76 + (i % 3) * 0.18, col, 0.85 * heat);
+      line(tail[0], tail[1], p[0], p[1], col, 0.84, 0.6 * heat);
+      stamp(sparks.get(col), p[0], p[1], 4 * (0.76 + (i % 3) * 0.18), 0.85 * heat);
     }
   }
   function growth(lane, sign) {
@@ -148,13 +117,17 @@ export function createTide(field, initialTime) {
         };
   }
   // The threads leave a common knot, curl at the advancing tip, then settle onto the unmodified current.
+  // Returns screen pixels.
   function thread(u, lane, sign, b) {
     const p = streamline(u, lane, sign);
-    if (!b) return p;
-    const pinch = (1 - b.open) * Math.exp(-(((u - KNOT) / 0.17) ** 2)),
-      near = clamp(1 - Math.abs(b.to - u) / 0.15);
-    const curl = 0.034 + 0.048 * Math.sin((u - b.to) * 24 + b.q * 4.1 + lane * 6.4 + sign);
-    p[1] = mix(p[1], knotY, pinch) + sign * curl * b.bend * near * near;
+    if (b) {
+      const pinch = (1 - b.open) * Math.exp(-(((u - KNOT) / 0.17) ** 2)),
+        near = clamp(1 - Math.abs(b.to - u) / 0.15);
+      const curl = 0.034 + 0.048 * Math.sin((u - b.to) * 24 + b.q * 4.1 + lane * 6.4 + sign);
+      p[1] = mix(p[1], knotY, pinch) + sign * curl * b.bend * near * near;
+    }
+    p[0] = sx(p[0]);
+    p[1] = sy(p[1]);
     return p;
   }
   // The frame speaks the galaxy's language: gas, star dust and comets riding the current, never ruled lines.
@@ -164,34 +137,23 @@ export function createTide(field, initialTime) {
     sparks ??= new Map([skyBlue, ice, amethyst, lilac].map((col) => [col, spark(col)]));
   }
   const ends = (u) => clamp(Math.min(u, 1 - u) * 7);
-  function stamp(im, x, y, size, alpha) {
-    if (alpha <= 0) return;
-    c.globalAlpha = clamp(alpha);
-    c.drawImage(im, plotX(x) - size / 2, y - size / 2, size, size);
-  }
   // A tapered wake that brightens toward its head, then the head itself as a spark.
   function comet(lo, hi, lane, sign, b, col, width, alpha) {
     if (hi <= lo || alpha <= 0) return;
-    c.strokeStyle = col;
     let prev = thread(lo, lane, sign, b);
     for (let j = 1; j <= 10; j++) {
       const f = j / 10,
         p = thread(mix(lo, hi, f), lane, sign, b);
-      c.globalAlpha = clamp(alpha * 0.62 * f * f);
-      c.lineWidth = ((0.25 + 0.9 * f) * width) / R;
-      c.beginPath();
-      c.moveTo(plotX(prev[0]), prev[1]);
-      c.lineTo(plotX(p[0]), p[1]);
-      c.stroke();
+      line(prev[0], prev[1], p[0], p[1], col, (0.25 + 0.9 * f) * width, alpha * 0.62 * f * f);
       prev = p;
     }
-    stamp(sparks.get(col), prev[0], prev[1], (6 * width) / R, alpha * 0.85);
+    stamp(sparks.get(col), prev[0], prev[1], 6 * width, alpha * 0.85);
   }
   function frame() {
     if (t < 1.14) return;
     lights();
-    c.lineJoin = "round";
     c.lineCap = "round";
+    c.globalCompositeOperation = "lighter";
     const forming = t < BORDER_DONE;
     if (forming) {
       const top = streamline(KNOT, 0.5, -1),
@@ -200,7 +162,6 @@ export function createTide(field, initialTime) {
       if (t < 1.96) gather(top[0], knotY);
       if (t < 1.49) return;
     }
-    c.globalCompositeOperation = "lighter";
     // Gas: soft light along the middle of each current, slowly flowing outward.
     for (const sign of [-1, 1])
       for (const lane of [0.2, 0.5, 0.8]) {
@@ -211,15 +172,16 @@ export function createTide(field, initialTime) {
           if (b && (u < b.from || u > b.to)) continue;
           const p = thread(u, lane, sign, b),
             q = thread(Math.min(1, u + 0.01), lane, sign, b),
-            size = 0.19 + 0.1 * Math.sin(k * 2.3 + lane * 5);
-          c.save();
-          c.translate(plotX(p[0]), p[1]);
-          c.rotate(Math.atan2(q[1] - p[1], plotX(q[0]) - plotX(p[0])));
-          c.globalAlpha = 0.13 * ends(u) * (b ? b.open : 1);
+            size = R * (0.19 + 0.1 * Math.sin(k * 2.3 + lane * 5)),
+            angle = Math.atan2(q[1] - p[1], q[0] - p[0]),
+            cos = Math.cos(angle) * dpr,
+            sin = Math.sin(angle) * dpr;
+          c.setTransform(cos, sin, -sin, cos, p[0] * dpr, p[1] * dpr);
+          c.globalAlpha = clamp(0.13 * ends(u) * (b ? b.open : 1));
           c.drawImage(gas[sign], -size, -size * 0.18, size * 2, size * 0.36);
-          c.restore();
         }
       }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Dust: the current is made of stars, a few of them blooming like the galaxy's brightest.
     const n = w < 430 ? 640 : flecks.length;
     for (let i = 0; i < n; i++) {
@@ -228,16 +190,11 @@ export function createTide(field, initialTime) {
         b = forming ? growth(f.rail, f.sign) : null;
       if (b && (b.q === 0 || u < b.from || u > b.to)) continue;
       const p = thread(u, f.rail, f.sign, b),
-        y = p[1] + 0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026;
+        y = p[1] + R * (0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026);
       const col = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac,
         alpha = 1.25 * f.alpha * ends(u) * (0.75 + 0.25 * Math.sin(world * 0.9 + f.seed * 40));
-      if (f.size > 1.08) stamp(sparks.get(col), p[0], y, (f.size * 4.4) / R, alpha);
-      else {
-        const s = (f.size * 1.3) / R;
-        c.fillStyle = col;
-        c.globalAlpha = clamp(alpha);
-        c.fillRect(plotX(p[0]) - s / 2, y - s / 2, s, s);
-      }
+      if (f.size > 1.08) stamp(sparks.get(col), p[0], y, f.size * 4.4, alpha);
+      else square(p[0], y, f.size * 1.3, col, alpha);
     }
     // Comets: one per lane, the same tapered streaks that cross the entry galaxy.
     for (const sign of [-1, 1])
@@ -254,11 +211,11 @@ export function createTide(field, initialTime) {
         if (b && (i === 1 || i === 5 || i === 9))
           comet(Math.max(b.from, b.to - 0.09), b.to, lane, sign, b, sign < 0 ? ice : lilac, 1.5, b.bend);
       }
-    c.globalCompositeOperation = "source-over";
   }
   function assembly() {
     if (t >= HANDOFF) return;
     // The final positions AND colors are sampled from the actual logical pixels, not a generic face mask.
+    c.globalCompositeOperation = "source-over";
     for (const p of cells) {
       const q = clamp((t - p.start) / p.span);
       if (q <= 0) continue;
@@ -269,7 +226,7 @@ export function createTide(field, initialTime) {
         Math.round(((p.oy - p.y) * (1 - ease((q - 0.18) / 0.82)) - 0.078 * Math.sin(q * Math.PI)) / cell) *
           cell;
       const color = q > 0.76 ? p.color : p.seed > 0.54 ? ice : lilac;
-      square(x, y, cell * (q > 0.91 ? 1.015 : 0.73 + 0.23 * a), color, Math.min(1, q * 5));
+      square(w / 2 + R * x, h / 2 + R * y, R * cell * (q > 0.91 ? 1.015 : 0.73 + 0.23 * a), color, Math.min(1, q * 5));
     }
   }
   return {
@@ -284,7 +241,6 @@ export function createTide(field, initialTime) {
       bust.style.width = (B * 480) / 574 + "px";
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      prepareTails();
       // Build the frame's sprites with the canvas, not on the frame's first appearance mid-intro.
       lights();
     },
@@ -297,11 +253,11 @@ export function createTide(field, initialTime) {
 
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, w, h);
-      projection();
-      c.globalCompositeOperation = "source-over";
+      c.globalCompositeOperation = "lighter";
       stars();
       assembly();
       frame();
+      c.globalCompositeOperation = "source-over";
       c.globalAlpha = 1;
     },
   };
