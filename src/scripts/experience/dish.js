@@ -4,8 +4,15 @@
  * @param {string[]} labels
  * @param {number} initialStage
  */
+import { sprite } from '../entry/galaxy.js';
 import { carrierAlpha, carrierSize, inkColor, SPLIT } from '../transit/crossing.js';
 import { COUNT } from '../transit/handoff.js';
+
+// The dish is drawn only with kinds of draw the cover and the menu already run: additive single-segment strokes,
+// additive circles and squares, and sprites at less than full opacity. The browser compiles a GPU pipeline the
+// first time it meets a new kind of draw (a multi-segment stroke, a gradient-filled shape, an opaque additive
+// image), and on a first visit those compiles stall the frames right after the crossing.
+const SPRITE_ALPHA = 0.996;
 
 export function createDish(canvas, ctx, labels, initialStage) {
   let selected = initialStage,
@@ -232,17 +239,25 @@ export function createDish(canvas, ctx, labels, initialStage) {
   }
   const pos = (x, y, fixed) =>
     fixed ? [vx + R * x, vy + R * y] : [vx + R * (x * cx - y * cy), vy + R * (x * cy + y * cx)];
-  function haze(c, x, y, rx, ry, rgb, power) {
-    c.save();
-    c.translate(x, y);
-    c.scale(rx, ry);
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, 'rgba(' + rgb + ',' + power + ')');
-    g.addColorStop(0.45, 'rgba(' + rgb + ',' + power * 0.47 + ')');
-    g.addColorStop(1, 'rgba(' + rgb + ',0)');
-    c.fillStyle = g;
-    c.fillRect(-1, -1, 2, 2);
-    c.restore();
+  // A soft glow is a pre-painted sprite, faded through globalAlpha.
+  const glows = new Map();
+  function haze(x, y, rx, ry, rgb, power) {
+    const alpha = Math.min(SPRITE_ALPHA, ctx.globalAlpha * power);
+    if (alpha <= 0) return;
+    if (!glows.has(rgb))
+      glows.set(
+        rgb,
+        sprite(96, (k, m) => {
+          const g = k.createRadialGradient(m, m, 0, m, m, m);
+          g.addColorStop(0, 'rgba(' + rgb + ',1)');
+          g.addColorStop(0.45, 'rgba(' + rgb + ',.47)');
+          g.addColorStop(1, 'rgba(' + rgb + ',0)');
+          k.fillStyle = g;
+          k.fillRect(0, 0, 2 * m, 2 * m);
+        }),
+      );
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(glows.get(rgb), x - rx, y - ry, 2 * rx, 2 * ry);
   }
   function spark(x, y, r, ink, alpha) {
     ctx.globalAlpha = alpha;
@@ -251,6 +266,43 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
+  // A line is a run of single-segment strokes: one stroke through many points would need another pipeline.
+  let pen = ctx;
+  function segment(x0, y0, x1, y1) {
+    pen.beginPath();
+    pen.moveTo(x0, y0);
+    pen.lineTo(x1, y1);
+    pen.stroke();
+  }
+  function polyline(xs, ys, n) {
+    for (let j = 1; j < n; j++) segment(xs[j - 1], ys[j - 1], xs[j], ys[j]);
+  }
+  const xs = new Float64Array(96),
+    ys = new Float64Array(96);
+  // The beacon's label is text rasterised on the CPU once (a canvas read back often stays in software), then drawn
+  // as an image: text drawn straight on this canvas would need its own GPU pipeline.
+  const CAPTION_PAD = 2,
+    CAPTION_BASE = 15,
+    captions = new Map();
+  function caption(text) {
+    const ready = globalThis.document?.fonts?.check?.('13px Scada') ? 1 : 0,
+      key = text + '@' + dpr + ':' + ready;
+    let tag = captions.get(key);
+    if (tag) return tag;
+    const image = document.createElement('canvas'),
+      k = image.getContext('2d', { willReadFrequently: true });
+    k.font = '13px Scada, sans-serif';
+    const width = k.measureText(text).width;
+    image.width = Math.ceil((width + 2 * CAPTION_PAD) * dpr);
+    image.height = Math.ceil(20 * dpr);
+    k.setTransform(dpr, 0, 0, dpr, 0, 0);
+    k.font = '13px Scada, sans-serif';
+    k.fillStyle = '#dfd5ef';
+    k.fillText(text, CAPTION_PAD, CAPTION_BASE);
+    tag = { image, width };
+    captions.set(key, tag);
+    return tag;
+  }
   // While crossing stars land, the arc lights up as they reach it.
   const arcLight = () => (landing ? smooth((age - 0.35) / 0.8) : 1);
   function beacons() {
@@ -258,42 +310,97 @@ export function createDish(canvas, ctx, labels, initialStage) {
     ctx.lineWidth = 0.78;
     ctx.strokeStyle = '#ac9adb';
     ctx.globalAlpha = 0.43 * light;
-    ctx.beginPath();
-    for (let j = 0; j <= 60; j++) {
-      const p = starAt(((labels.length - 1) * j) / 60);
-      if (!j) ctx.moveTo(...p);
-      else ctx.lineTo(...p);
-    }
-    ctx.stroke();
+    for (let j = 0; j <= 60; j++) [xs[j], ys[j]] = starAt(((labels.length - 1) * j) / 60);
+    polyline(xs, ys, 61);
     for (let i = 0; i < labels.length; i++) {
       const [x, y] = starAt(i),
         chosen = i === selected,
         size = chosen ? 3.05 : 2.25;
       if (chosen) {
         ctx.globalAlpha = light;
-        haze(ctx, x, y, 19, 19, '151,113,234', 0.41);
+        haze(x, y, 19, 19, '151,113,234', 0.41);
         ctx.globalAlpha = 0.78 * light;
         ctx.strokeStyle = colors[3];
         ctx.lineWidth = 0.8;
         ctx.beginPath();
         ctx.arc(x, y, 7.4, 0, TAU);
         ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(x - 11.2, y);
-        ctx.lineTo(x - 8.3, y);
-        ctx.moveTo(x + 8.3, y);
-        ctx.lineTo(x + 11.2, y);
-        ctx.stroke();
-        const label = labels[i];
-        ctx.globalAlpha = 0.98 * light;
-        ctx.fillStyle = '#dfd5ef';
-        ctx.font = '13px Scada, sans-serif';
-        const right = x + 11 + ctx.measureText(label).width > W - 7;
-        ctx.textAlign = right ? 'right' : 'left';
-        ctx.fillText(label, x + (right ? -9 : 9), y - 13);
+        segment(x - 11.2, y, x - 8.3, y);
+        segment(x + 8.3, y, x + 11.2, y);
+        const tag = caption(labels[i]),
+          right = x + 11 + tag.width > W - 7,
+          left = right ? x - 9 - tag.width - CAPTION_PAD : x + 9 - CAPTION_PAD;
+        ctx.globalAlpha = Math.min(SPRITE_ALPHA, 0.98 * light);
+        // Whole device pixels keep the pre-rasterised text as sharp as text drawn in place.
+        ctx.drawImage(
+          tag.image,
+          Math.round((left + ox) * dpr) / dpr - ox,
+          Math.round((y - 13 - CAPTION_BASE + oy) * dpr) / dpr - oy,
+          tag.image.width / dpr,
+          tag.image.height / dpr,
+        );
       }
       spark(x, y, size, chosen ? '#fbeaff' : '#c4beda', (chosen ? 0.97 : 0.87) * light);
     }
+  }
+  function strokeLines(k) {
+    pen = k;
+    for (const l of paths) {
+      const t = smooth((age - l.time) / l.duration);
+      if (t <= 0) continue;
+      const end = (l.pts.length - 1) * t,
+        full = Math.floor(end);
+      let n = 0;
+      for (let j = 0; j <= full; j++, n++) [xs[n], ys[n]] = pos(l.pts[j][0], l.pts[j][1], l.fixed);
+      if (full < l.pts.length - 1) {
+        const p = line(l.pts[full], l.pts[full + 1], end - full);
+        [xs[n], ys[n]] = pos(p[0], p[1], l.fixed);
+        n++;
+      }
+      k.strokeStyle = colors[l.ink];
+      const weight = l.weight * (W < 420 ? 0.88 : 1);
+      if (l.weight >= 0.94) {
+        k.lineWidth = weight * 8.6;
+        k.globalAlpha = l.alpha * 0.054;
+        polyline(xs, ys, n);
+        k.lineWidth = weight * 3.4;
+        k.globalAlpha = l.alpha * 0.17;
+        polyline(xs, ys, n);
+      }
+      k.lineWidth = weight;
+      k.globalAlpha = l.alpha;
+      polyline(xs, ys, n);
+    }
+    pen = ctx;
+  }
+  // Once every line has grown in and the dish is not turning, its thousands of segments are painted once on a
+  // layer, and each frame only lays that layer down (an additive image under full opacity, like the sprites).
+  const linesDone = Math.max(...paths.map((l) => l.time + l.duration));
+  let layer = null,
+    layerKey = '';
+  function lines() {
+    if (age < linesDone || turn < 1) {
+      layerKey = '';
+      return strokeLines(ctx);
+    }
+    const key = [cx, cy, R, vx, vy, W, dpr, ox, oy, canvas.width, canvas.height].join();
+    if (key !== layerKey) {
+      layer ??= document.createElement('canvas');
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+      const k = layer.getContext('2d');
+      if (!k) return strokeLines(ctx);
+      k.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
+      k.lineCap = 'butt';
+      k.globalCompositeOperation = 'lighter';
+      strokeLines(k);
+      layerKey = key;
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = SPRITE_ALPHA;
+    ctx.drawImage(layer, 0, 0);
+    ctx.restore();
   }
   function draw() {
     if (!ctx || W <= 1) return;
@@ -303,6 +410,9 @@ export function createDish(canvas, ctx, labels, initialStage) {
     // The night and its stars belong to the shared galaxy behind the page; the dish keeps only its own light.
     ctx.clearRect(0, 0, CW, CH);
     ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
+    // Butt caps: consecutive segments of one line meet edge to edge, so additive light never doubles at a joint.
+    ctx.lineCap = 'butt';
+    ctx.globalCompositeOperation = 'lighter';
     beacons();
     const target = starAt(aim),
       dx = target[0] - vx,
@@ -310,42 +420,10 @@ export function createDish(canvas, ctx, labels, initialStage) {
       len = Math.hypot(dx, dy);
     cx = dx / len;
     cy = dy / len;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.globalCompositeOperation = 'lighter';
     const fieldGlow = smooth((age - 0.21) / 1.9);
     ctx.globalAlpha = 1;
-    haze(ctx, vx + 0.2 * R * cx, vy + 0.2 * R * cy, R * 1.14, R * 0.88, '115,69,178', 0.13 * fieldGlow);
-    for (const l of paths) {
-      const t = smooth((age - l.time) / l.duration);
-      if (t <= 0) continue;
-      const end = (l.pts.length - 1) * t,
-        full = Math.floor(end);
-      ctx.beginPath();
-      for (let j = 0; j <= full; j++) {
-        const p = l.pts[j],
-          xy = pos(p[0], p[1], l.fixed);
-        if (!j) ctx.moveTo(...xy);
-        else ctx.lineTo(...xy);
-      }
-      if (full < l.pts.length - 1) {
-        const p = line(l.pts[full], l.pts[full + 1], end - full);
-        ctx.lineTo(...pos(p[0], p[1], l.fixed));
-      }
-      ctx.strokeStyle = colors[l.ink];
-      const weight = l.weight * (W < 420 ? 0.88 : 1);
-      if (l.weight >= 0.94) {
-        ctx.lineWidth = weight * 8.6;
-        ctx.globalAlpha = l.alpha * 0.054;
-        ctx.stroke();
-        ctx.lineWidth = weight * 3.4;
-        ctx.globalAlpha = l.alpha * 0.17;
-        ctx.stroke();
-      }
-      ctx.lineWidth = weight;
-      ctx.globalAlpha = l.alpha;
-      ctx.stroke();
-    }
+    haze(vx + 0.2 * R * cx, vy + 0.2 * R * cy, R * 1.14, R * 0.88, '115,69,178', 0.13 * fieldGlow);
+    lines();
     const scale = W < 420 ? 0.78 : 1;
     grains.forEach((g, n) => {
       let [x, y] = pos(g.x, g.y, g.fixed);
@@ -392,18 +470,15 @@ export function createDish(canvas, ctx, labels, initialStage) {
         const t = (life * (0.13 + 0.012 * (k % 3)) + k * 0.193) % 1,
           r = ring ? 1 : t,
           energy = (ring ? 0.74 : Math.sin(PI * t)) * flow;
-        ctx.beginPath();
         for (let j = 0; j <= 7; j++) {
           const off = (7 - j) / 7,
-            q = dish(ring ? 1 : Math.max(0, r - 0.1 * off), ring ? a - 0.2 * off : a),
-            pt = pos(q[0], q[1], false);
-          if (!j) ctx.moveTo(...pt);
-          else ctx.lineTo(...pt);
+            q = dish(ring ? 1 : Math.max(0, r - 0.1 * off), ring ? a - 0.2 * off : a);
+          [xs[j], ys[j]] = pos(q[0], q[1], false);
         }
         ctx.strokeStyle = ring ? colors[2] : colors[3];
         ctx.lineWidth = ring ? 1.4 : 1;
         ctx.globalAlpha = 0.6 * energy;
-        ctx.stroke();
+        polyline(xs, ys, 8);
         const q = dish(r, a),
           [px, py] = pos(q[0], q[1], false);
         spark(px, py, ring ? 1.22 : 0.88, colors[4], energy);
@@ -423,18 +498,23 @@ export function createDish(canvas, ctx, labels, initialStage) {
         ctx.strokeStyle = i === 1 ? colors[1] : colors[4];
         ctx.globalAlpha = bloom * 0.64;
         ctx.lineWidth = 0.86;
-        ctx.beginPath();
-        ctx.moveTo(x + cy * spread, y - cx * spread);
-        ctx.quadraticCurveTo(
-          x + cx * spread * 0.63,
-          y + cy * spread * 0.63,
-          x - cy * spread,
-          y + cx * spread,
-        );
-        ctx.stroke();
+        // The wavefront's curve, sampled: from one edge, bulging forward, to the other.
+        const ax = x + cy * spread,
+          ay = y - cx * spread,
+          bx = x + cx * spread * 0.63,
+          by = y + cy * spread * 0.63,
+          ex = x - cy * spread,
+          ey = y + cx * spread;
+        for (let j = 0; j <= 8; j++) {
+          const u = j / 8,
+            v = 1 - u;
+          xs[j] = v * v * ax + 2 * v * u * bx + u * u * ex;
+          ys[j] = v * v * ay + 2 * v * u * by + u * u * ey;
+        }
+        polyline(xs, ys, 9);
       }
       ctx.globalAlpha = 1;
-      haze(ctx, hx, hy, R * 0.1, R * 0.1, '129,184,255', 0.54 * on);
+      haze(hx, hy, R * 0.1, R * 0.1, '129,184,255', 0.54 * on);
       spark(hx, hy, Math.max(1.7, R * 0.019), colors[4], on);
     }
     ctx.globalCompositeOperation = 'source-over';

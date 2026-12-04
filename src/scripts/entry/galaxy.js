@@ -10,7 +10,7 @@ const frac = (n) => n - Math.floor(n);
 // Exact at both ends, so a pose of 0 or 1 is exactly that page's look.
 const mix = (a, b, k) => a * (1 - k) + b * k;
 
-function sprite(size, paint) {
+export function sprite(size, paint) {
   const b = document.createElement("canvas");
   b.width = b.height = size;
   const k = b.getContext("2d");
