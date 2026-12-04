@@ -1,12 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import GalaxyFirstPaint from '../components/entry/GalaxyFirstPaint.astro';
 import { aboutData } from '../utils/data/aboutData';
 
 const [firstName, ...surnames] = (aboutData.title ?? '').split(' ');
 const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutData.text];
 ---
 <Layout title="Sobre mí · Jorge Valero">
-    <main class="profile page-shell" data-profile>
+    <GalaxyFirstPaint />
+    <!-- The shared galaxy, the cover's and the menu's own, stays behind the whole page. -->
+    <canvas class="galaxy-sky" data-galaxy aria-hidden="true"></canvas>
+    <main class="profile page-shell galaxy-section" data-profile>
         <header class="section-head">
             <span>Sobre mí</span>
             <a class="back-link" href="/home">Atrás</a>
@@ -14,7 +18,6 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
         <div class="opening">
             <div class="artwork" data-transit-field data-scene="about" role="img" aria-label="Retrato en pixel art de Jorge Valero, compuesto por piezas azules y violetas.">
                 <img src="/images/profile/portrait-cutout.png" alt="" width="694" height="694" />
-                <canvas data-sky aria-hidden="true"></canvas>
                 <canvas data-tiles aria-hidden="true"></canvas>
             </div>
             <div class="identity">
@@ -27,7 +30,7 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
             </div>
         </div>
         <section class="reading" aria-labelledby="profile-title">
-            <h2 id="profile-title">Sobre mí</h2>
+            <h2 id="profile-title" class="assist">Sobre mí</h2>
             <div class="copy">
                 <p class="lead">{lead.trim()}</p>
                 <p>{paragraph.join('').trim()}</p>
@@ -49,18 +52,13 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
 
 <style>
     .profile { --ground: #0a0d19; container: portrait / inline-size; }
-    .opening { display: grid; grid-template-areas: 'hero'; isolation: isolate; background: var(--ground); }
+    /* The portrait draws straight on the shared sky: no panel of its own. */
+    .opening { display: grid; grid-template-areas: 'hero'; }
     .artwork, .identity { grid-area: hero; }
-    .artwork {
-        --center: 68%; position: relative; overflow: hidden; height: clamp(20rem, 35vw, 29rem);
-        background:
-            radial-gradient(ellipse 52% 85% at calc(var(--center) + 10%) 77%, #593b785b, transparent 91%),
-            radial-gradient(ellipse 40% 90% at calc(var(--center) - 7%) 36%, #28558354, transparent 95%),
-            radial-gradient(ellipse 48% 95% at var(--center) 57%, #252d54, transparent 99%), var(--ground);
-    }
-    .artwork::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-        background: linear-gradient(90deg, var(--ground), #0a0d19c7 22%, transparent 52%); }
-    .artwork canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+    .artwork { --center: 68%; position: relative; isolation: isolate; height: clamp(20rem, 35vw, 29rem); }
+    /* The scene canvas spans the first screen around the field (placed by mountSection), so crossing stars stay
+       visible wherever they are. */
+    .artwork canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .artwork img { height: 97.32%; width: auto; position: absolute; bottom: 0; left: var(--center);
         transform: translateX(-50%); image-rendering: pixelated; mask-image: linear-gradient(#000 84%, transparent); }
     .painted img { visibility: hidden; }
@@ -70,9 +68,7 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
         line-height: .96; letter-spacing: -.04em; }
     h1 span { display: block; }
     .transport { margin-top: clamp(.75rem, 1.6vw, 1.25rem); }
-    .reading { border-top: 1px solid var(--line); padding: clamp(1.5rem, 4vw, 3.15rem) clamp(1rem, 3.2vw, 3rem);
-        display: grid; grid-template-columns: minmax(9rem, .55fr) minmax(0, 1.45fr); gap: 2rem; }
-    h2 { font-weight: 400; font-size: clamp(1.55rem, 2.8vw, 2.5rem); letter-spacing: -.025em; }
+    .reading { border-top: 1px solid var(--line); padding: clamp(1.5rem, 4vw, 3.15rem) clamp(1rem, 3.2vw, 3rem); }
     .copy { max-width: 66ch; color: var(--muted); font-size: clamp(1rem, 1.45vw, 1.15rem); line-height: 1.56; }
     .lead { color: #e6edfa; font-size: clamp(1.22rem, 2.12vw, 1.65rem); line-height: 1.35; margin-bottom: .75rem; }
     .links { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: 1.4rem; }
@@ -80,11 +76,10 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
     @container portrait (max-width: 600px) {
         .opening { grid-template-areas: 'hero' 'identity'; }
         .artwork { --center: 50%; height: clamp(12rem, 57cqw, 17.5rem); }
-        .artwork::after { background: linear-gradient(0deg, var(--ground), transparent 16%); }
         .identity { grid-area: identity; padding: .45rem .45rem .85rem; }
         h1 { font-size: clamp(2.15rem, 8.6cqw, 2.95rem); line-height: 1.05; }
         h1 span { display: inline; }
         .transport { margin-top: .65rem; }
-        .reading { grid-template-columns: 1fr; gap: .8rem; padding: 1.4rem .45rem; }
+        .reading { padding: 1.4rem .45rem; }
     }
 </style>

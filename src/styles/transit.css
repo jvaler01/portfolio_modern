@@ -26,14 +26,16 @@ html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
 
   /* One galaxy, two states. The canvas itself is steered by script; the page's chrome lives in its core.
      Each keyframe below names the chrome's state inside the core, so leaving plays it in reverse. */
-  /* Until the arriving module takes over, the chrome waits inside the core. */
-  /* The menu's SVG fallbacks stay out of the render while the galaxy crosses in: the threads until the menu's first
-     frame takes over, the portrait until its canvas is painted. Rasterized even once, at any opacity, their gradient
-     strokes compile GPU pipelines that stall a first visit for over 100 ms each. */
+  /* Static fallbacks stay out of the render while the galaxy crosses in, until their canvas takes over: the menu's
+     threads until its first frame, its portrait SVG until the bitmap is painted, About's masked image until its
+     portrait is painted. Rasterized even once, at any opacity, their gradient strokes and masks compile GPU pipelines
+     that stall a first visit for over 100 ms each. */
   html[data-transit-shape="galaxy"] .space:not([data-formation]) .still,
-  html[data-transit-shape="galaxy"] [data-portrait]:not([data-art]) > svg { display: none; }
+  html[data-transit-shape="galaxy"] [data-portrait]:not([data-art]) > svg,
+  html[data-transit-shape="galaxy"] [data-scene="about"]:not(.painted) > img { display: none; }
+  /* Until the arriving module takes over, the chrome waits inside the core. */
   html[data-transit-shape="galaxy"][data-transit="hold"] :is(.gate, .identity, .menu-page nav, [data-portrait] > canvas, [data-current]),
-  html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory),
+  html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory, .opening, .reading),
   html[data-transit-shape="galaxy"][data-transit="hold"] .galaxy::after { opacity: 0; }
 
   /* Cover: the gate sinks into the core it sits on, and the name dims with it. */
@@ -80,10 +82,10 @@ html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
     animation: name-dim 520ms 260ms ease-out both;
   }
   /* Sections: their words dim with the galaxy; arriving, the scene builds itself while the words settle in. */
-  html[data-transit-shape="galaxy"][data-transit="out"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory) {
+  html[data-transit-shape="galaxy"][data-transit="out"] .galaxy-section > :is(.section-head, .dish-field, .chip-field, .career-log, .inventory, .opening, .reading) {
     animation: name-dim 200ms ease-in reverse both;
   }
-  html[data-transit-shape="galaxy"][data-transit="in"] .galaxy-section > :is(.section-head, .career-log, .inventory) {
+  html[data-transit-shape="galaxy"][data-transit="in"] .galaxy-section > :is(.section-head, .career-log, .inventory, .reading) {
     animation: name-dim 420ms 380ms ease-out both;
   }
 

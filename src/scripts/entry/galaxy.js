@@ -70,6 +70,8 @@ export const frames = {
   experience: (w, h, compact) => ({ cx: w * 0.64, cy: h * 0.3, R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
   // Technologies: the disk sinks down and to the left, so the chip sits on the edge of an arm.
   technologies: (w, h, compact) => ({ cx: w * 0.3, cy: h * 0.72, R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
+  // About: the core sits behind the portrait, so the portrait rises out of the light it was built from.
+  about: (w, h, compact) => ({ cx: w * (compact ? 0.5 : 0.66), cy: h * (compact ? 0.28 : 0.4), R: compact ? Math.max(w * 0.8, h * 0.4) : Math.max(w * 0.52, h * 0.85) }),
 };
 
 // The arm shape depends only on (arm, u): tabulate it once instead of a power and three sines per star per frame.

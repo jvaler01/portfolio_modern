@@ -1,0 +1,31 @@
+# About on the shared galaxy
+
+Objective: bring the About page into the shared galaxy like Experience and Technologies, make the portrait explorable, replace the generic copy with concrete content, and fix the page's errors.
+Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build` then `bun test`; Chrome probes in the session scratchpad (`rec/about-shot.mjs`, `rec/pipes.mjs`).
+
+## Specs
+
+- S1 Errors: "«Sobre mí» aparece dos veces: en la cabecera y como título del texto." and "«Martin» va sin tilde, y en la home es «Martín»." are fixed. The page title ("Desarrollador full stack" here vs "Front-End Developer" on the home) waits on the user's choice.
+- S2 "Integrarla en la galaxia, como Experiencia y Tecnologías. El retrato se montaría con las partículas que llegan del menú, sobre el mismo fondo, sin caja." Home ↔ About becomes a galaxy crossing: the menu's stars build the portrait on arrival, the portrait's stars return to the menu on leaving, the page has no boxed hero, and a direct visit still builds the portrait.
+- S3 "Un retrato que se pueda explorar." Each zone of the portrait reveals a fact on hover or tap. Needs facts from the user.
+- S4 "Contenido concreto en vez de frases de CV." Three short blocks (what you do now, how you work, something personal); figures computed from existing data. Needs content from the user.
+- S5 Existing behaviour holds: replay, pause, reduced motion, no-JS fallback image, back navigation (history and BFCache), the other crossings, and all tests.
+
+## Tasks
+
+- [x] T1 S1 — duplicate heading and accent (inline) — commit `fix: spell the name with its accent everywhere`; the heading is in T2's commit. The title choice is still pending on the user.
+- [x] T2 S2 S5 — About scene on the galaxy, mounted with `mountSection` (inline) — commit `feat(about): build the portrait on the shared galaxy from the menu's stars`, evidence L4
+- [ ] T3 S3 — explorable portrait (inline, waits on user facts)
+- [ ] T4 S4 — content blocks (inline, waits on user content)
+
+## Log
+
+- L1 (2026-12-04) "vamos a mirar la pantalla sobre mi a ver que le podemos poner, dame ideas. usa impeccable si es necesario"
+- L2 (2026-12-04) Proposed: fix errors; 1 put About on the galaxy; 2 explorable portrait; 3 concrete content; 4 closing call to action; 5 demote the scene controls. Recommended 1 + 2 + 3 plus the errors.
+- L3 (2026-12-04) "Vamos con tu recomendacion"
+- L4 T2 evidence.
+  - Home ↔ About is now a galaxy crossing (`galaxyPages`, `POSES["/about"] = 2`, `frames.about` with the core behind the portrait). The portrait implements the section scene interface: each tile leaves from one of the menu's crossing stars, the stars fade out over 0.5 s, and on leaving the portrait hands back COUNT stars in its own blue and violet. A direct visit still builds it from the two banks of dust; `deferredScene` holds the stars while the image decodes.
+  - The page has no boxed hero: the old sky canvas, its gradients and the side fade are gone, and the scene canvas spans the first screen as in the other sections. The visible duplicate "Sobre mí" heading is now visually hidden (the section keeps its accessible name).
+  - Tests: `galaxy-crossing` now pins Home ↔ About as a galaxy crossing and About's pose (RED 2 failures on the previous code, GREEN after); `static-scenes` now expects About to opt into view transitions. Suite: 56 pass.
+  - Browser checks (desktop 1440 and mobile 390@2x): the crossing in (stars → flying tiles → settled portrait on the galaxy), back to the menu (the portrait's stars land on the frame), browser back and forward, reduced motion (settled, and the half-built study), and no JavaScript (static portrait). No page errors; the "ViewTransition opt-in disabled" console message also appears on the Experience crossing, so it predates this change.
+  - Cold crossing to About: a 141–150 ms stall in 4 of 5 runs came from the static fallback image's gradient mask being rasterized under the hold. During the galaxy crossing that image is now `display: none` until the portrait is painted: 0 stalls over 100 ms in 6 runs (two runs had a 62–100 ms gap).

@@ -16,7 +16,7 @@ export function isSceneEdge(from, to) {
   } catch { return false; }
 }
 // The cover, the menu and the sections share one live galaxy; only its pose and clock cross between them.
-const galaxyPages = new Set(["/", "/experience", "/technologies"]);
+const galaxyPages = new Set(["/", "/experience", "/technologies", "/about"]);
 export function isGalaxyCrossing(from, to) {
   return isSceneEdge(from, to) && (galaxyPages.has(route(from)) || galaxyPages.has(route(to)));
 }
