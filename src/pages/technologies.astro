@@ -16,9 +16,12 @@ import { families } from '../utils/data/technologiesData';
     <div class="chip-field" data-transit-field>
       <img class="chip-fallback" src="/images/scenes/technologies/chip.webp" width="1280" height="510" alt="Un microchip en perspectiva con el logotipo de Angular grabado en el núcleo." />
       <canvas hidden role="img" aria-label="Microchip de partículas con el logotipo de Angular grabado en el núcleo; cada tecnología tiene su pista, y al señalarla su logotipo se graba en él."></canvas>
-      <div class="motion-controls instrument-bank">
-        <button type="button" class="scene-control" data-replay hidden>Repetir entrada</button>
-      </div>
+      {import.meta.env.DEV && (
+        // Replaying the entrance is a development aid: production builds leave it out.
+        <div class="motion-controls instrument-bank">
+          <button type="button" class="scene-control" data-replay hidden>Repetir entrada</button>
+        </div>
+      )}
     </div>
     <div class="inventory">
       {families.map(({title, items}, i) => <section>

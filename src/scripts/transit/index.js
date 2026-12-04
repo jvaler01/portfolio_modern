@@ -225,6 +225,8 @@ export function installTransit() {
   reduced.addEventListener("change", stop);
   // Only the galaxy crossing keeps the browser's frame hold; every other navigation between the two pages is native.
   window.addEventListener("pageswap", event => {
+    // The arriving page may still decline the hold (reduced motion); the crossing never depends on it.
+    event.viewTransition?.ready.catch(() => {});
     if (!crossing || root.dataset.transit !== "out") declineTransition(event.viewTransition);
   });
   window.addEventListener("pagereveal", event => {

@@ -11,7 +11,7 @@ export function initExperience(root: HTMLElement) {
     const replay = playback?.querySelector<HTMLButtonElement>('[data-replay]');
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-station]'));
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-record]'));
-    if (!field || !canvas || !context || !rail || !playback || !replay ||
+    if (!field || !canvas || !context || !rail ||
         !buttons.length || panels.length !== buttons.length) return;
 
     const dish = createDish(canvas, context, buttons.map(button => button.dataset.start!), initialStage);
@@ -21,12 +21,14 @@ export function initExperience(root: HTMLElement) {
         canvas.setAttribute('aria-label', 'Antena orientada hacia ' + buttons[index].getAttribute('aria-label'));
         scene.render();
     });
-    replay.addEventListener('click', () => {
+    // The replay control only exists in development builds.
+    replay?.addEventListener('click', () => {
         if (scene.reduced) return;
         dish.replay();
         scene.render();
     });
-    rail.hidden = playback.hidden = false;
+    rail.hidden = false;
+    if (playback) playback.hidden = false;
     canvas.hidden = false;
     root.dataset.ready = '';
 }

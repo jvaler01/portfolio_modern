@@ -28,11 +28,10 @@ test('the compass distinguishes all four destinations without changing native na
   expect(new Set(await attributes('home', links, 'data-bearing')).size).toBe(4);
 });
 
-test('no page ships a pause control; the scenes that replay keep a native replay button', async () => {
+test('the production build ships neither pause nor replay controls; replay is a development aid', async () => {
   for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
-    expect(await attributes(route, '[data-pause], [data-scene-pause]', 'type')).toEqual([]);
+    expect(await attributes(route, '[data-pause], [data-scene-pause], [data-replay]', 'type')).toEqual([]);
   }
-  for (const route of ['about', 'experience', 'technologies']) {
-    expect(await attributes(route, 'button.scene-control[data-replay]', 'type')).toEqual(['button']);
-  }
+  // The portrait style switch is not a replay control: it stays.
+  expect(await attributes('about', 'button.scene-control[data-look]', 'data-look')).toEqual(['neon-hoodie', 'classic-pixel']);
 });

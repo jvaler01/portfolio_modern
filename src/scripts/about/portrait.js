@@ -1,6 +1,6 @@
 import { COUNT } from '../transit/handoff.js';
 import { carrierAlpha, carrierSize, inkColor, paintCarriers, SPLIT } from '../transit/crossing.js';
-import { clamp, finish, nearestPiece, seeded, side, start, study, tilePose } from './pieces.js';
+import { clamp, finish, piecesFor, seeded, side, start, study, tilePose } from './pieces.js';
 
 // The two inks a flying tile carries, and the inks its stars hand back to the menu.
 const ICE = 0xb7e5ff, LILAC = 0xc7abf2;
@@ -32,7 +32,8 @@ function surface(size) {
  * side. All three atlases share the source alpha: colour returns tile by tile, never by swapping the image.
  * Implements the section scene interface of `mountSection`: resize, draw, arrive and carriers.
  */
-export function createPortrait(canvas, ctx, image) {
+export function createPortrait(canvas, ctx, image, look) {
+    let pieces = piecesFor(look);
     let W = 0, H = 0, dpr = 1, ox = 0, oy = 0, center = 0, small = false;
     let size = 0, unit = 1, left = 0, top = 0, atlas = null, tints = [], tiles = [];
     let time = start, ambient = 0, stars = null, travel = false, studying = false;
@@ -47,7 +48,9 @@ export function createPortrait(canvas, ctx, image) {
         top = Math.round((oy + H) * dpr) - size;
         atlas = surface(size);
         const ink = atlas.getContext('2d', { willReadFrequently: true });
-        ink.imageSmoothingEnabled = false;
+        // The art is finer than the tile grid: it is resampled smoothly so each tile carries its share of the detail.
+        ink.imageSmoothingEnabled = true;
+        ink.imageSmoothingQuality = 'high';
         ink.drawImage(image, 0, 0, size, size);
         const fade = ink.createLinearGradient(0, .84 * size, 0, size);
         fade.addColorStop(0, 'black'); fade.addColorStop(1, 'transparent');
@@ -69,7 +72,7 @@ export function createPortrait(canvas, ctx, image) {
                 if (rgba[(v * size + u) * 4 + 3]) { present = true; break; }
             }
             if (!present) continue;
-            const p = nearestPiece(col, row);
+            const p = pieces.nearestPiece(col, row);
             if (!p) continue;
             const bank = p.origin < 0 ? center - W * (small ? .018 : .43) : W - 2 - center;
             const fromX = (ox + center + Math.sign(p.origin) * bank * (.48 + .49 * (Math.abs(p.origin) - .52) / .72)) * dpr;
@@ -188,6 +191,13 @@ export function createPortrait(canvas, ctx, image) {
                 return [box.left + x, box.top + y, ink];
             });
             return portrait.concat(wake);
+        },
+        // Another portrait, already decoded: its tiles gather from the banks.
+        use(nextImage, nextLook) {
+            image = nextImage;
+            pieces = piecesFor(nextLook);
+            if (W > 1 && H > 1 && image.naturalWidth) build();
+            this.replay();
         },
         // From the banks again, as on a direct visit.
         replay() {

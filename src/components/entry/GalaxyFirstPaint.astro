@@ -4,9 +4,3 @@ import primeGalaxy from "../../scripts/transit/prime-galaxy.js?raw";
 ---
 <!-- Hide the page's chrome before its first paint when the shared galaxy is crossing in. -->
 <script is:inline data-key={GALAXY_KEY} set:html={primeGalaxy}></script>
-<style is:global>
-  /* Only the cover and the menu share the galaxy, so only they let the browser hold the old frame across the load. */
-  @media (prefers-reduced-motion: no-preference) {
-    @view-transition { navigation: auto; }
-  }
-</style>

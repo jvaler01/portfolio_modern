@@ -1,6 +1,7 @@
 import { MENU_END } from "./arrival.js";
 import { seeded } from "./random.js";
-import { cell, cells } from "./pixels.js";
+import { cell, cells, useCells } from "./pixels.js";
+import { chosenPortrait } from "../portraits/index.js";
 import { streamline as current, shortEnd as plotX } from "./current.js";
 import { cloud, spark } from "../entry/galaxy.js";
 import { liveScenes, SPLIT } from "../transit/crossing.js";
@@ -232,39 +233,57 @@ export function createTide(field, initialTime) {
       square(w / 2 + R * x, h / 2 + R * y, R * cell * (q > 0.91 ? 1.015 : 0.73 + 0.23 * a), color, Math.min(1, q * 5));
     }
   }
-  // The settled portrait lives on its own small canvas: the original pixel art, resized on the CPU with nearest
-  // neighbour sampling and copied 1:1 onto whole device pixels, plus the lilac shoulder light. Showing it is a
-  // compositor change and copying a bitmap is a draw the cover already runs; the SVG (a scaled, pixelated image the
-  // cover never draws) stays as the fallback and is never rasterized on a first visit when this succeeds.
-  const SHOULDER = [[440, 562], [545, 562], [545, 576], [558, 576], [558, 589], [572, 589], [572, 602], [585, 602], [585, 620]];
-  const LIGHT = [[0, [168, 189, 255], 0], [0.69, [208, 177, 253], 0.55], [1, [156, 139, 222], 0.2]];
-  const source = art?.dataset?.src ?? null;
-  let artImage = null,
+  // The settled portrait lives on its own small canvas: the chosen portrait's art, resized on the CPU in high quality
+  // so it keeps all its detail, and copied 1:1 onto whole device pixels. Showing it is a compositor change and copying
+  // a bitmap is a draw the cover already runs; the SVG (a scaled image the cover never draws) stays as the fallback and
+  // is never rasterized on a first visit when this succeeds.
+  let portrait = chosenPortrait(),
+    artImage = null,
     artJob = 0;
-  function shoulderLight(x) {
-    const k = clamp((x - 440) / 147);
-    const i = k < LIGHT[1][0] ? 0 : 1,
-      [a, ca, pa] = LIGHT[i],
-      [b, cb, pb] = LIGHT[i + 1],
-      f = (k - a) / (b - a);
-    return [ca.map((v, n) => Math.round(mix(v, cb[n], f))), mix(pa, pb, f)];
+  // The classic portrait's lilac shoulder light, stepped along its path in additive squares.
+  function rimLight(g, scale) {
+    const rim = portrait.rim;
+    if (!rim) return;
+    const { x: left, y: top } = portrait.box,
+      [first, middle, last] = rim.stops,
+      dot = 4 * scale;
+    g.globalCompositeOperation = "lighter";
+    for (let n = 1; n < rim.path.length; n++) {
+      const [x0, y0] = rim.path[n - 1],
+        [x1, y1] = rim.path[n],
+        steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let k = 0; k < steps; k++) {
+        const x = mix(x0, x1, k / steps),
+          y = mix(y0, y1, k / steps),
+          along = clamp((x - rim.path[0][0]) / (left + portrait.box.w - rim.path[0][0])),
+          [a, ca, pa] = along < middle[0] ? first : middle,
+          [b, cb, pb] = along < middle[0] ? middle : last,
+          f = (along - a) / (b - a);
+        g.fillStyle = `rgb(${ca.map((v, i) => Math.round(mix(v, cb[i], f))).join(" ")})`;
+        g.globalAlpha = mix(pa, pb, f) * 0.5;
+        g.fillRect((x - left) * scale - dot / 2, (y - top) * scale - dot / 2, dot, dot);
+      }
+    }
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
   }
   async function paintPortrait() {
     const g = art?.getContext?.("2d");
-    if (!g || !source || typeof createImageBitmap !== "function" || typeof Image !== "function") return;
-    const job = ++artJob,
-      unit = B / 574,
+    if (!g || typeof createImageBitmap !== "function" || typeof Image !== "function") return;
+    const box = portrait.box,
+      job = ++artJob,
+      unit = B / box.h,
       scale = unit * dpr,
-      width = Math.round((B * 480) / 574 * dpr),
+      width = Math.round(((B * box.w) / box.h) * dpr),
       height = Math.round(B * dpr);
     try {
       if (!artImage) {
         artImage = new Image();
-        artImage.src = source;
+        artImage.src = portrait.art;
       }
       await artImage.decode();
       const full = Math.round(694 * scale),
-        bitmap = await createImageBitmap(artImage, { resizeWidth: full, resizeHeight: full, resizeQuality: "pixelated" });
+        bitmap = await createImageBitmap(artImage, { resizeWidth: full, resizeHeight: full, resizeQuality: "high" });
       if (job !== artJob) return bitmap.close?.();
       art.width = width;
       art.height = height;
@@ -272,26 +291,9 @@ export function createTide(field, initialTime) {
       g.clearRect(0, 0, width, height);
       g.globalCompositeOperation = "source-over";
       g.globalAlpha = 1;
-      g.drawImage(bitmap, -Math.round(107 * scale), -Math.round(120 * scale));
+      g.drawImage(bitmap, -Math.round(box.x * scale), -Math.round(box.y * scale));
       bitmap.close?.();
-      // The lilac rim light along the right shoulder, stepped along its path in additive squares.
-      g.globalCompositeOperation = "lighter";
-      const dot = 4 * scale;
-      for (let n = 1; n < SHOULDER.length; n++) {
-        const [x0, y0] = SHOULDER[n - 1],
-          [x1, y1] = SHOULDER[n],
-          steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2));
-        for (let k = 0; k < steps; k++) {
-          const x = mix(x0, x1, k / steps),
-            y = mix(y0, y1, k / steps),
-            [rgb, alpha] = shoulderLight(x);
-          g.fillStyle = `rgb(${rgb.join(" ")})`;
-          g.globalAlpha = alpha * 0.5;
-          g.fillRect((x - 107) * scale - dot / 2, (y - 120) * scale - dot / 2, dot, dot);
-        }
-      }
-      g.globalCompositeOperation = "source-over";
-      g.globalAlpha = 1;
+      rimLight(g, scale);
       bust.dataset.art = "";
     } catch {
       // Without the bitmap path the SVG simply stays in charge.
@@ -306,7 +308,29 @@ export function createTide(field, initialTime) {
   // Toward About the portrait itself travels with its wake: the first SPLIT stars are its pixels, one per pixel spread
   // over the whole portrait, in About's tints; the rest are the frame's dust, half from each current.
   const PORTRAIT_INKS = [0xb7e5ff, 0xc7abf2];
-  const portraitStars = Array.from({ length: SPLIT }, (_, i) => cells[Math.floor(((i + 0.5) * cells.length) / SPLIT)]);
+  const starsOf = (list) => Array.from({ length: SPLIT }, (_, i) => list[Math.floor(((i + 0.5) * list.length) / SPLIT)]);
+  let portraitStars = starsOf(cells);
+  // The bust's size, and the fallback SVG's picture, follow the portrait in use.
+  function fitBust() {
+    bust.style.height = B + "px";
+    bust.style.width = (B * portrait.box.w) / portrait.box.h + "px";
+    const svg = bust.querySelector?.("svg"),
+      { x, y, w: bw, h: bh } = portrait.box;
+    svg?.setAttribute("viewBox", `${x} ${y} ${bw} ${bh}`);
+    svg?.querySelector("image")?.setAttribute("href", portrait.art);
+  }
+  // Another portrait chosen in About while this page waited in the back-forward cache: show that one on return.
+  globalThis.addEventListener?.("pageshow", () => {
+    const next = chosenPortrait();
+    if (next.id === portrait.id) return;
+    portrait = next;
+    artImage = null;
+    portraitStars = starsOf(useCells(next));
+    if (w) {
+      fitBust();
+      paintPortrait();
+    }
+  });
   const half = (COUNT - SPLIT) / 2,
     wake = crossing.slice(0, half).concat(crossing.slice(SPLIT, SPLIT + half));
   function dust(i, box) {
@@ -333,8 +357,7 @@ export function createTide(field, initialTime) {
       dpr = Math.min(pixelRatio, 1.5);
       R = Math.min(w * 0.435, h * 0.448);
       B = R * 0.755;
-      bust.style.height = B + "px";
-      bust.style.width = (B * 480) / 574 + "px";
+      fitBust();
       paintPortrait();
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);

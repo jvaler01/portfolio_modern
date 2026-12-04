@@ -1,90 +1,35 @@
 import { seeded } from "./random.js";
+import { chosenPortrait, FRAME, portraitPixels, SIDE } from "../portraits/index.js";
+// Every bust is 574 frame pixels tall and drawn 0.755 times the menu's radius tall.
 export const sourceScale = 0.755 / 574,
-  cell = (694 / 52) * sourceScale;
-const rng = seeded(2901777890);
-const swatches = [
-    "#060606",
-    "#4f3e30",
-    "#e3c5c2",
-    "#413125",
-    "#ffffff",
-    "#803d07",
-    "#5b4638",
-    "#d2a7a3",
-    "#000000",
-    "#020101",
-    "#e2c5c2",
-    "#080806",
-    "#07090b",
-    "#d1a6a2",
-    "#070606",
-    "#2b2825",
-  ],
-  grid = [
-    ".............0000000000.............",
-    "...........00111111111100...........",
-    "..........0111111111111110..........",
-    ".........011111111111111110.........",
-    "........01111111111111111110........",
-    ".......0111111111111111111110.......",
-    "......011111112222222211111110......",
-    "......011112222222222222111110......",
-    "......012222222222222222211110......",
-    "......012222222222222222221110......",
-    "......012333332222233333221110......",
-    "......013222222222222222321110......",
-    "......012244442222244442221110......",
-    ".....0212255542222255542221220......",
-    ".....0212250542222250542226720......",
-    ".....0212222222222222222226720......",
-    ".....0212222222222222222226720......",
-    ".....0212222222777222222221220......",
-    "......012222222222222222221110......",
-    "......012222221111122222221110......",
-    "......011222211111112222211110......",
-    "......011222112222211222211110......",
-    "......01112212822292122211110.......",
-    "......01111212299922122111110.......",
-    ".......011111222222211111110........",
-    ".......01111122111221111110.........",
-    ".......00111112aaaa1111110..........",
-    ".......030111111111111110...........",
-    ".......03001111111111110............",
-    ".......030.011111111100.............",
-    ".......03b..000ccccccd0.............",
-    ".......03b....0ddddddd0.............",
-    ".......03b..0002222222000...........",
-    "....00003000000222222200000000000...",
-    "..00000030000000222000000000000000..",
-    ".000000030000e000000000e00000000000.",
-    "0000ee993eeee0e00009ee00eeeeeeee0000",
-    "0000e09930000000eee000000000000e0000",
-    "00000099f00000000000000000000000e000",
-    "0e000099300000000000000000000000e000",
-    "0e000099300000000000000000000000e000",
-    "0e000090000000000000000000000000e000",
-    "000000990000000000000000000000000000",
-  ],
-  cells = [];
-grid.forEach((row, j) => {
-  for (let i = 0; i < row.length; i++) {
-    if (row[i] === ".") continue;
-    const color = swatches[parseInt(row[i], 36)],
-      x = (i + 8.5) * cell - 347 * sourceScale,
-      y = (j + 9.5) * cell - 407 * sourceScale;
+  cell = (FRAME / SIDE) * sourceScale;
+
+// The chosen portrait's logical pixels, in the menu's radius units around the bust's centre, each with where it sets
+// off from and when, for the menu's formation.
+export function cellsFor(portrait) {
+  const rng = seeded(2901777890),
+    unit = FRAME / SIDE,
+    cx = portrait.box.x + portrait.box.w / 2,
+    cy = portrait.box.y + portrait.box.h / 2;
+  return portraitPixels(portrait).map(({ row, col, color }) => {
     const sign = rng() < 0.5 ? -1 : 1,
       ox = sign * (0.52 + rng() * 0.72),
       oy = (rng() - 0.5) * 0.24 + 0.11;
-    cells.push({
-      x,
-      y,
+    return {
+      x: ((col + 0.5) * unit - cx) * sourceScale,
+      y: ((row + 0.5) * unit - cy) * sourceScale,
       color,
       ox,
       oy,
-      start: 0.14 + 0.73 * (1 - j / 42) + 0.47 * rng(),
+      start: 0.14 + 0.73 * (1 - (row - portrait.top) / 42) + 0.47 * rng(),
       span: 0.65 + 0.52 * rng(),
       seed: rng(),
-    });
-  }
-});
-export { cells };
+    };
+  });
+}
+// A live binding: whoever reads cells always gets the portrait in use.
+export let cells = cellsFor(chosenPortrait());
+export function useCells(portrait) {
+  cells = cellsFor(portrait);
+  return cells;
+}

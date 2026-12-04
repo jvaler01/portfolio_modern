@@ -54,12 +54,16 @@ async function enhance(root) {
   const chip = createChip(canvas, context, families, masks, { onLayout: place, lit: DEFAULT, names });
   pending.attach(chip);
 
-  // Pointing (or keyboard focus) lights a name while it lasts; the pressed one (Angular at first) stays lit otherwise,
-  // until pressed again.
+  // Pointing (or keyboard focus) lights a name while it lasts; the pressed one stays lit otherwise, until pressed again.
+  // Until the visitor presses one, the technologies take turns from Angular, one every CYCLE; pointing or focus holds
+  // the turn, and reduced motion keeps Angular still.
+  const CYCLE = 3000;
   let hovered = null,
     focused = null,
     pinned = null,
-    leaving = 0;
+    leaving = 0,
+    cycling = true,
+    turn = 0;
   const buttons = items.flatMap((list, g) =>
     list.map((item, i) => {
       const button = document.createElement('button');
@@ -81,6 +85,13 @@ async function enhance(root) {
       button.setAttribute('aria-pressed', String(button === pinned));
     }
     motion.render();
+    clearTimeout(turn);
+    if (cycling && !motion.reduced) turn = setTimeout(advance, CYCLE);
+  }
+  function advance() {
+    if (!root.isConnected) return;
+    if (!hovered && !focused && !document.hidden) pinned = buttons[(buttons.indexOf(pinned) + 1) % buttons.length];
+    update();
   }
   for (const button of buttons) {
     button.addEventListener('pointerenter', (event) => {
@@ -108,19 +119,24 @@ async function enhance(root) {
       focused = null;
       update();
     });
+    // The first press ends the turns and keeps that name, even the one whose turn it was.
     button.addEventListener('click', () => {
-      pinned = pinned === button ? null : button;
+      pinned = cycling || pinned !== button ? button : null;
+      cycling = false;
       update();
     });
   }
 
+  // The replay control only exists in development builds.
   const replayButton = field.querySelector('[data-replay]');
-  replayButton.hidden = false;
-  replayButton.addEventListener('click', () => {
-    if (motion.reduced) return;
-    chip.replay();
-    motion.render();
-  });
+  if (replayButton) {
+    replayButton.hidden = false;
+    replayButton.addEventListener('click', () => {
+      if (motion.reduced) return;
+      chip.replay();
+      motion.render();
+    });
+  }
   update();
   root.setAttribute('data-enhanced', '');
   show(true);

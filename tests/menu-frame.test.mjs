@@ -29,7 +29,7 @@ test("the settled menu frame is gas, star dust and comet streaks, never long rul
   } finally { if (original === undefined) delete globalThis.document; else globalThis.document = original; }
 });
 
-test("the settled portrait is the original pixel art copied 1:1 onto its own canvas, with the shoulder light", async () => {
+test("the settled portrait is the original pixel art copied 1:1 onto its own canvas, its rim lights its own", async () => {
   const saved = ["document", "Image", "createImageBitmap"].map(k => [k, globalThis[k]]);
   try {
     globalThis.document = {createElement: () => ({getContext: () => recorder()})};
@@ -43,7 +43,7 @@ test("the settled portrait is the original pixel art copied 1:1 onto its own can
     const ctx = new Proxy(raw, {get: (o, k) => k in o ? o[k] : () => {}});
     const loaded = [];
     globalThis.Image = class { set src(url) { loaded.push(url); } decode() { return Promise.resolve(); } };
-    const canvas = {getContext: () => ctx, width: 0, height: 0, dataset: {src: "/images/profile/portrait-cutout.png"}};
+    const canvas = {getContext: () => ctx, width: 0, height: 0, dataset: {src: "/images/profile/portrait-neon-hoodie.webp"}};
     const bust = {style: {}, dataset: {}, querySelector: q => q === "[data-portrait-art]" ? canvas : null};
     const field = {dataset: {}, getBoundingClientRect: () => ({left: 0, top: 0, width: 1280, height: 640}),
       querySelector: q => q === "[data-portrait]" ? bust : {getContext: () => recorder()}};
@@ -53,13 +53,13 @@ test("the settled portrait is the original pixel art copied 1:1 onto its own can
     const R = Math.min(1280 * .435, 640 * .448), B = R * .755, scale = B / 574 * 1.25;
     expect("art" in bust.dataset).toBe(true);
     // The pre-cut silhouette, never the framed source the SVG has to clip.
-    expect(loaded).toEqual(["/images/profile/portrait-cutout.png"]);
-    expect([canvas.width, canvas.height]).toEqual([Math.round(B * 480 / 574 * 1.25), Math.round(B * 1.25)]);
-    // Resized on the CPU with nearest-neighbour sampling, then copied unscaled onto whole device pixels.
-    expect(resized).toEqual([{resizeWidth: Math.round(694 * scale), resizeHeight: Math.round(694 * scale), resizeQuality: "pixelated"}]);
-    expect(raw.images).toEqual([[-Math.round(107 * scale), -Math.round(120 * scale), 0, "source-over", 1]]);
-    // The lilac shoulder light is additive, like the cover's light.
-    expect(raw.fills.filter(f => f.mode === "lighter").length).toBeGreaterThan(10);
+    expect(loaded).toEqual(["/images/profile/portrait-neon-hoodie.webp"]);
+    expect([canvas.width, canvas.height]).toEqual([Math.round(B * 1.25), Math.round(B * 1.25)]);
+    // Resampled on the CPU in high quality (the art keeps its own detail), then copied unscaled onto whole device pixels.
+    expect(resized).toEqual([{resizeWidth: Math.round(694 * scale), resizeHeight: Math.round(694 * scale), resizeQuality: "high"}]);
+    expect(raw.images).toEqual([[-Math.round(67 * scale), -Math.round(120 * scale), 0, "source-over", 1]]);
+    // No light is painted over it: the art carries its own blue and violet rim lights.
+    expect(raw.fills).toEqual([]);
   } finally {
     for (const [k, v] of saved) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; }
   }

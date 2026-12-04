@@ -207,8 +207,9 @@ test("arriving at About, the first half of the stars releases the portrait and t
   globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => offscreen()})};
   try {
     const { createPortrait } = await import("../src/scripts/about/portrait.js");
+    const { portraits } = await import("../src/scripts/portraits/index.js");
     const ctx = recorder(), canvas = {width: 0, height: 0, getBoundingClientRect: () => ({left: 0, top: 0})};
-    const portrait = createPortrait(canvas, ctx, {naturalWidth: 694, naturalHeight: 694});
+    const portrait = createPortrait(canvas, ctx, {naturalWidth: 694, naturalHeight: 694}, portraits[0]);
     portrait.resize(800, 400, 1, {x: -100, y: -80, w: 1200, h: 800});
     const half = (COUNT - SPLIT) / 2;
     const points = Array.from({length: COUNT}, (_, i) => [200 + (i * 37) % 800, 100 + (i * 23) % 500,

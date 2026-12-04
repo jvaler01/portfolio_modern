@@ -7,8 +7,8 @@ const page = route => Bun.file(join(dist, route, 'index.html')).text();
 test('all five routes ship their artwork even when scripts cannot run', async () => {
     const fallbacks = {
         '': '/images/scenes/entry-galaxy.webp',
-        home: '/images/profile/Pixel_Art_Perfil_no_frame.png',
-        about: '/images/profile/portrait-cutout.png',
+        home: '/images/profile/portrait-neon-hoodie.webp',
+        about: '/images/profile/portrait-neon-hoodie.webp',
         experience: '/images/scenes/experience/antenna.webp',
         technologies: '/images/scenes/technologies/chip.webp',
     };
@@ -57,5 +57,17 @@ test('only the pages that share the galaxy (cover, menu, Experience, Technologie
         }}).transform(new Response(html)).text();
         const css = await Promise.all(sheets.map(url => Bun.file(join(dist, url)).text()));
         expect([html, ...css].join('\n').includes('@view-transition')).toBe(['', 'home', 'experience', 'technologies', 'about'].includes(route));
+    }
+});
+
+test('every route opts into the cross-document view transition before any stylesheet loads', async () => {
+    // Chrome may settle an arriving page's opt-in before an external sheet applies; a missed opt-in rejects the
+    // leaving page's transition ("ViewTransition opt-in disabled").
+    for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
+        const html = await page(route), head = html.slice(0, html.indexOf('</head>'));
+        const optIn = head.search(/<style>[^<]*@view-transition\s*\{\s*navigation:\s*auto;?\s*\}/);
+        expect(optIn).toBeGreaterThan(-1);
+        const sheet = head.indexOf('<link rel="stylesheet"');
+        if (sheet > -1) expect(optIn).toBeLessThan(sheet);
     }
 });

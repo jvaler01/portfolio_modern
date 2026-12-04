@@ -16,6 +16,10 @@ const {
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- The galaxy crossing holds the old frame across the load. The opt-in is inline, ahead of every stylesheet:
+             Chrome may settle an arriving page's opt-in before an external sheet applies, and a missed opt-in rejects
+             the leaving page's transition. -->
+        <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
         <meta name="description" content={description} />
         <meta name="author" content="Jorge Valero Martín" />
         <meta name="theme-color" content="#080d18" />

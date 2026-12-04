@@ -1,23 +1,12 @@
 <a class="portrait" data-portrait href="/about" aria-label="Sobre Jorge Valero Martín">
-  <svg viewBox="107 120 480 574" aria-hidden="true">
-    <defs>
-      <clipPath id="portrait-cut"><path clip-rule="evenodd" d="M347,120L414,120L414,134L440,134L440,147L454,147L454,160L467,160L467,174L480,174L480,187L494,187L494,200L507,200L507,414L494,414L494,440L480,440L480,454L467,454L467,467L454,467L454,480L440,480L440,494L427,494L427,507L414,507L414,547L440,547L440,560L547,560L547,574L560,574L560,587L574,587L574,600L587,600L587,694L107,694L107,600L120,600L120,587L134,587L134,574L160,574L160,560L200,560L200,440L187,440L187,360L174,360L174,294L187,294L187,200L200,200L200,187L214,187L214,174L227,174L227,160L240,160L240,147L254,147L254,134L280,134L280,120Z M240,507L240,560L267,560L267,547L294,547L294,534L267,534L267,520L254,520L254,507Z" /></clipPath>
-      <linearGradient id="shoulder-light" gradientUnits="userSpaceOnUse" x1="440" y1="552" x2="587" y2="580">
-        <stop offset="0" stop-color="#a8bdff" stop-opacity="0"/>
-        <stop offset=".69" stop-color="#d0b1fd" stop-opacity=".55"/>
-        <stop offset="1" stop-color="#9c8bde" stop-opacity=".2"/>
-      </linearGradient>
-    </defs>
-    <g clip-path="url(#portrait-cut)">
-      <image width="694" height="694" href="/images/profile/Pixel_Art_Perfil_no_frame.png" style="image-rendering:pixelated"/>
-      <path d="M440 560H547V574H560V587H574V600H587V620" fill="none" stroke="url(#shoulder-light)" stroke-width="8"/>
-    </g>
+  <svg viewBox="67 120 574 574" aria-hidden="true">
+    <image width="694" height="694" href="/images/profile/portrait-neon-hoodie.webp"/>
   </svg>
-  <!-- Same art, pre-cut along the silhouette the SVG clips to. -->
-  <canvas data-portrait-art data-src="/images/profile/portrait-cutout.png" aria-hidden="true"></canvas>
+  <!-- The same cut-out art, copied 1:1 onto whole device pixels. -->
+  <canvas data-portrait-art aria-hidden="true"></canvas>
 </a>
 <style>
-  .portrait { position:absolute; z-index:1; top:50%; left:50%; transform:translate(-50%, -50%); height:min(32.8425cqw, 33.824cqh); aspect-ratio:480/574; }
+  .portrait { position:absolute; z-index:1; top:50%; left:50%; transform:translate(-50%, -50%); height:min(32.8425cqw, 33.824cqh); aspect-ratio:1; }
   .portrait > :is(svg, canvas) { display:block; width:100%; height:100%; }
   .portrait > canvas { display:none; }
   .portrait[data-art] > canvas { display:block; }

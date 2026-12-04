@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import GalaxyFirstPaint from '../components/entry/GalaxyFirstPaint.astro';
 import { aboutData } from '../utils/data/aboutData';
+import { portraits } from '../scripts/portraits/index.js';
 
 const [firstName, ...surnames] = (aboutData.title ?? '').split(' ');
 const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutData.text];
@@ -17,13 +18,25 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
         </header>
         <div class="opening">
             <div class="artwork" data-transit-field data-scene="about" role="img" aria-label="Retrato en pixel art de Jorge Valero, compuesto por piezas azules y violetas.">
-                <img src="/images/profile/portrait-cutout.png" alt="" width="694" height="694" />
+                <img src={portraits[0].art} alt="" width="900" height="900" />
                 <canvas data-tiles aria-hidden="true"></canvas>
             </div>
             <div class="identity">
                 <h1>{firstName} <span>{surnames.join(' ')}</span></h1>
-                <div class="transport instrument-bank" role="group" aria-label="Animación del retrato" data-transport hidden>
-                    <button class="scene-control" type="button" data-replay>Reconstruir retrato</button>
+                <div class="transport" data-transport hidden>
+                    {import.meta.env.DEV && (
+                        // Replaying the entrance is a development aid: production builds leave it out.
+                        <div class="instrument-bank" role="group" aria-label="Animación del retrato">
+                            <button class="scene-control" type="button" data-replay>Reconstruir retrato</button>
+                        </div>
+                    )}
+                    <!-- Either portrait, kept for the menu too; the pressed one keeps its thread of light. -->
+                    <div class="looks instrument-bank" role="group" aria-labelledby="look-title">
+                        <span class="look-title" id="look-title">Estilo</span>
+                        {portraits.map(({ id, name }) => (
+                            <button class="scene-control" type="button" data-look={id} aria-pressed="false">{name}</button>
+                        ))}
+                    </div>
                 </div>
                 <span class="assist" data-status role="status"></span>
             </div>
@@ -67,12 +80,16 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
         line-height: .96; letter-spacing: -.04em; }
     h1 span { display: block; }
     .transport { margin-top: clamp(.75rem, 1.6vw, 1.25rem); }
+    .looks { gap: .1rem; }
+    .look-title { margin-inline-end: .35rem; color: #8c9bb8; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+    .looks [aria-pressed=true] { color: #fff; }
+    .looks [aria-pressed=true]::after { opacity: .7; scale: 1 1; }
     .reading { border-top: 1px solid var(--line); padding: clamp(1.5rem, 4vw, 3.15rem) clamp(1rem, 3.2vw, 3rem); }
     .copy { max-width: 66ch; color: var(--muted); font-size: clamp(1rem, 1.45vw, 1.15rem); line-height: 1.56; }
     .lead { color: #e6edfa; font-size: clamp(1.22rem, 2.12vw, 1.65rem); line-height: 1.35; margin-bottom: .75rem; }
     .links { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: 1.4rem; }
     /* The words stand without a box: their ink starts on the text's own edge. */
-    :is(.transport, .links) > :first-child { margin-inline-start: calc(-1 * var(--pad)); }
+    :is(.transport > :first-child, .links) > :first-child { margin-inline-start: calc(-1 * var(--pad)); }
     .assist { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     @container portrait (max-width: 600px) {
         .opening { grid-template-areas: 'hero' 'identity'; }
