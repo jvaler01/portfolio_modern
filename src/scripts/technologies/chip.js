@@ -1,6 +1,13 @@
 import { project as plane, sat, ease, mix, morph, sampleMask } from './projection.js';
+import { sprite } from '../entry/galaxy.js';
 import { carrierAlpha, carrierSize, inkColor, SPLIT } from '../transit/crossing.js';
 import { COUNT } from '../transit/handoff.js';
+
+// The chip draws on its canvas only kinds of draw the cover and the menu already run: additive single-segment
+// strokes, additive circles and squares, and images under full opacity. The browser compiles a GPU pipeline the
+// first time it meets a new kind of draw, and on a first visit those compiles stall the frames after the crossing.
+// Its opaque body (the decks, their lips and the lid's glow) is painted on the CPU and laid down as an image.
+const SPRITE_ALPHA = 0.996;
 
 export function createChip(canvas, c, families, masks) {
   const TAU = Math.PI * 2;
@@ -132,26 +139,83 @@ export function createChip(canvas, c, families, masks) {
     X = 0,
     Y = 0,
     lift = 1;
+  // The chip drifts gently as a whole; the body layers are painted without the drift and laid down shifted by it.
+  let still = false;
+  const driftX = () => S * 0.0045 * Math.sin(0.72 * clock),
+    driftY = () => S * 0.0035 * Math.cos(0.57 * clock);
   function pos([u, v, z]) {
     const [x, y] = plane(u, v, z * lift);
-    return [X + S * (x + 0.0045 * Math.sin(0.72 * clock)), Y + S * (y + 0.0035 * Math.cos(0.57 * clock))];
+    return still ? [X + S * x, Y + S * y] : [X + S * x + driftX(), Y + S * y + driftY()];
+  }
+  // pen is where lines and shapes go: the scene's canvas, or a body layer being painted.
+  let pen = c,
+    n = 0;
+  const xs = new Float64Array(24),
+    ys = new Float64Array(24);
+  function put(p) {
+    [xs[n], ys[n]] = pos(p);
+    n++;
   }
   function path(w, a = 0, b = 1) {
     if (b <= a) return false;
-    c.beginPath();
-    c.moveTo(...pos(at(w, a)));
-    for (let i = 1; i < w.d.length - 1; i++) if (w.d[i] > a && w.d[i] < b) c.lineTo(...pos(w.pts[i]));
-    c.lineTo(...pos(at(w, b)));
+    n = 0;
+    put(at(w, a));
+    for (let i = 1; i < w.d.length - 1; i++) if (w.d[i] > a && w.d[i] < b) put(w.pts[i]);
+    put(at(w, b));
     return true;
   }
+  // On the scene's canvas a line is a run of single-segment strokes; a body layer strokes the whole path.
   function stroke(col, alpha, width) {
-    c.strokeStyle = col;
-    c.lineWidth = width;
-    c.globalAlpha = alpha;
-    c.stroke();
+    pen.strokeStyle = col;
+    pen.lineWidth = width;
+    pen.globalAlpha = alpha;
+    if (pen !== c) {
+      pen.beginPath();
+      pen.moveTo(xs[0], ys[0]);
+      for (let j = 1; j < n; j++) pen.lineTo(xs[j], ys[j]);
+      pen.stroke();
+      return;
+    }
+    // A lone segment keeps its round ends: nothing meets it, so nothing doubles.
+    c.lineCap = n === 2 ? 'round' : 'butt';
+    for (let j = 1; j < n; j++) {
+      c.beginPath();
+      c.moveTo(xs[j - 1], ys[j - 1]);
+      c.lineTo(xs[j], ys[j]);
+      c.stroke();
+    }
+  }
+  // A line's wide glow and its core add up under additive light; these alphas add up to what painting the passes
+  // one over another gave, so the core is no brighter than before.
+  function glowing(passes) {
+    let shown = 0;
+    for (const [col, alpha, width] of passes) {
+      const next = 1 - (1 - shown) * (1 - alpha);
+      stroke(col, next - shown, width);
+      shown = next;
+    }
   }
   function trace(w, col, alpha, width, a = 0, b = 1) {
     if (path(w, sat(a), sat(b))) stroke(col, alpha, width);
+  }
+  const glows = new Map();
+  function glow(x, y, rx, ry, rgb, intensity) {
+    const alpha = Math.min(SPRITE_ALPHA, intensity);
+    if (alpha <= 0) return;
+    if (!glows.has(rgb))
+      glows.set(
+        rgb,
+        sprite(96, (k, m) => {
+          const g = k.createRadialGradient(m, m, 0, m, m, m);
+          g.addColorStop(0, 'rgba(' + rgb + ',1)');
+          g.addColorStop(0.52, 'rgba(' + rgb + ',.39)');
+          g.addColorStop(1, 'rgba(' + rgb + ',0)');
+          k.fillStyle = g;
+          k.fillRect(0, 0, 2 * m, 2 * m);
+        }),
+      );
+    c.globalAlpha = alpha;
+    c.drawImage(glows.get(rgb), x - rx, y - ry, 2 * rx, 2 * ry);
   }
   function fog(k, x, y, rx, ry, rgb, intensity) {
     k.save();
@@ -166,13 +230,13 @@ export function createChip(canvas, c, families, masks) {
     k.restore();
   }
   function shape(pts) {
-    c.beginPath();
+    pen.beginPath();
     pts.forEach((p, i) => {
       const q = pos(p);
-      if (i) c.lineTo(...q);
-      else c.moveTo(...q);
+      if (i) pen.lineTo(...q);
+      else pen.moveTo(...q);
     });
-    c.closePath();
+    pen.closePath();
   }
   function deck(d, i, t) {
     if (!t) return;
@@ -183,19 +247,19 @@ export function createChip(canvas, c, families, masks) {
         b = v[j + 1];
       if (0.46 * (b[1] - a[1]) - 0.52 * (b[0] - a[0]) <= 0) continue;
       shape([a, b, [b[0], b[1], d.z0], [a[0], a[1], d.z0]]);
-      c.fillStyle = j % 3 === 0 ? '#233e60' : '#101d35';
-      c.globalAlpha = 0.96 * t;
-      c.fill();
+      pen.fillStyle = j % 3 === 0 ? '#233e60' : '#101d35';
+      pen.globalAlpha = 0.96 * t;
+      pen.fill();
     }
     trace(ring(d.r, d.z0), d.lip, 0.4 * t, 0.75, 0, t);
     shape(v);
-    const g = c.createLinearGradient(X - S * 0.62, Y - S * 0.48, X + S * 0.66, Y + S * 0.53);
+    const g = pen.createLinearGradient(X - S * 0.62, Y - S * 0.48, X + S * 0.66, Y + S * 0.53);
     g.addColorStop(0, i === 2 ? '#24517a' : '#223852');
     g.addColorStop(0.52, d.top);
     g.addColorStop(1, i === 2 ? '#0b213f' : '#111b33');
-    c.globalAlpha = 0.96 * t;
-    c.fillStyle = g;
-    c.fill();
+    pen.globalAlpha = 0.96 * t;
+    pen.fillStyle = g;
+    pen.fill();
     if (path(w, 0, t)) {
       stroke(d.lip, 0.07 * t, 7);
       stroke(d.lip, (i === 2 ? 0.95 : 0.64) * t, i === 2 ? 1.38 : 0.97);
@@ -214,9 +278,99 @@ export function createChip(canvas, c, families, masks) {
     const head = (t - portion[0]) / (portion[1] - portion[0]),
       tail = (t - 0.15 - portion[0]) / (portion[1] - portion[0]);
     if (!path(w, sat(tail), sat(head))) return;
-    stroke(col, 0.15 * boost, 6.6);
-    stroke(col, 0.93 * boost, 1.6);
+    glowing([
+      [col, 0.15 * boost, 6.6],
+      [col, 0.93 * boost, 1.6],
+    ]);
     if (head >= 0 && head <= 1) point(at(w, head), 1.8, ice, boost);
+  }
+  // The body's decks (and, on the lid, its inner glow) are painted on a CPU canvas: opaque, gradient-filled shapes
+  // would each need a GPU pipeline of their own. A layer is repainted only while the decks are still forming.
+  const layers = [{ key: '' }, { key: '' }];
+  function body(slot, list, extra) {
+    const shown = list.filter(([, t]) => t > 0);
+    if (!shown.length) return;
+    const layer = layers[slot];
+    still = true;
+    // The layer covers its decks at any lift, so it is allocated once per size and only cleared while they form.
+    const place = [S, X, Y, D].join();
+    if (layer.place !== place) {
+      const current = lift;
+      let x0 = Infinity,
+        y0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity;
+      for (const extreme of [0.08, 1])
+        for (const [i] of list)
+          for (const z of [decks[i].z, decks[i].z0])
+            for (const p of ring(decks[i].r, z).pts) {
+              lift = extreme;
+              const [x, y] = pos(p);
+              x0 = Math.min(x0, x);
+              y0 = Math.min(y0, y);
+              x1 = Math.max(x1, x);
+              y1 = Math.max(y1, y);
+            }
+      lift = current;
+      // The lips' 7 px glow reaches past the outline.
+      layer.x = Math.floor(x0 - 6);
+      layer.y = Math.floor(y0 - 6);
+      layer.canvas ??= document.createElement('canvas');
+      layer.canvas.width = Math.max(1, Math.ceil((x1 + 6 - layer.x) * D));
+      layer.canvas.height = Math.max(1, Math.ceil((y1 + 6 - layer.y) * D));
+      layer.context ??= layer.canvas.getContext('2d', { willReadFrequently: true });
+      layer.place = place;
+      layer.key = '';
+    }
+    const key = [lift, ...shown.flat()].join(),
+      formed = lift === 1 && shown.every(([, t]) => t === 1);
+    // Each repaint is uploaded to the GPU; while the decks rise, 30 repaints a second keep pace with them.
+    if (layer.key !== key && (formed || !layer.key || age - layer.at >= 1 / 30 || age < layer.at)) {
+      layer.at = age;
+      const k = layer.context;
+      if (k) {
+        k.setTransform(1, 0, 0, 1, 0, 0);
+        k.globalAlpha = 1;
+        k.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+        k.setTransform(D, 0, 0, D, -layer.x * D, -layer.y * D);
+        k.lineJoin = 'round';
+        k.lineCap = 'round';
+        pen = k;
+        for (const [i, t] of shown) deck(decks[i], i, t);
+        extra?.(k);
+        pen = c;
+      }
+      layer.key = key;
+    }
+    still = false;
+    if (!layer.context) return;
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = SPRITE_ALPHA;
+    c.drawImage(layer.canvas, layer.x + driftX(), layer.y + driftY(), layer.canvas.width / D, layer.canvas.height / D);
+    c.globalCompositeOperation = 'lighter';
+  }
+  // The active wire's name is text rasterised on the CPU once, then drawn as an image.
+  const CAPTION_PAD = 2,
+    CAPTION_BASE = 16,
+    captions = new Map();
+  function caption(text) {
+    const ready = globalThis.document?.fonts?.check?.('14px Scada') ? 1 : 0,
+      key = text + '@' + D + ':' + ready;
+    let tag = captions.get(key);
+    if (tag) return tag;
+    const image = document.createElement('canvas'),
+      k = image.getContext('2d', { willReadFrequently: true });
+    k.font = '14px Scada, Segoe UI, sans-serif';
+    const width = k.measureText(text).width;
+    image.width = Math.ceil((width + 2 * CAPTION_PAD) * D);
+    image.height = Math.ceil(22 * D);
+    k.setTransform(D, 0, 0, D, 0, 0);
+    k.font = '14px Scada, Segoe UI, sans-serif';
+    k.fillStyle = '#e1edff';
+    k.fillText(text, CAPTION_PAD, CAPTION_BASE);
+    tag = { image, width };
+    captions.set(key, tag);
+    return tag;
   }
   const stage = (delay, span) => ease((age - delay) / span);
   const logoCloud = () => morph(from, to, (change - 0.11) / 0.66);
@@ -238,8 +392,9 @@ export function createChip(canvas, c, families, masks) {
     c.clearRect(0, 0, CW, CH);
     c.setTransform(D, 0, 0, D, OX * D, OY * D);
     lift = 0.08 + 0.92 * stage(0.46, 1.5);
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
+    // Butt caps: consecutive segments of one line meet edge to edge, so additive light never doubles at a joint.
+    c.lineCap = 'butt';
+    c.globalCompositeOperation = 'lighter';
     const ext = stage(0.02, 1.22),
       pins = stage(0.32, 1.1),
       lid = stage(0.96, 1.22),
@@ -251,20 +406,22 @@ export function createChip(canvas, c, families, masks) {
         related = w.g === group,
         col = palette[w.g];
       if (path(w.track, 0, ext)) {
-        if (live) {
-          stroke('#4589ff', 0.17 * ext, 7.5);
-          stroke(col, 0.3 * ext, 3.3);
-        }
-        stroke(col, ext * (live ? 0.97 : related ? 0.48 : 0.29), live ? 1.38 : 0.82);
+        const core = [col, ext * (live ? 0.97 : related ? 0.48 : 0.29), live ? 1.38 : 0.82];
+        if (live)
+          glowing([
+            ['#4589ff', 0.17 * ext, 7.5],
+            [col, 0.3 * ext, 3.3],
+            core,
+          ]);
+        else stroke(...core);
       }
       if (ext > 0.1) {
         const [x, y] = pos(w.terminal);
-        c.globalAlpha = ext * (live ? 0.93 : related ? 0.54 : 0.38);
-        c.strokeStyle = live ? ice : col;
-        c.lineWidth = live ? 1.18 : 0.82;
-        c.beginPath();
-        c.ellipse(x, y, live ? 4.8 : 2.7, live ? 2.9 : 1.48, 0, 0, TAU);
-        c.stroke();
+        // An oval outline is not one of the cheap shapes: it is a ring of short segments.
+        const rx = live ? 4.8 : 2.7,
+          ry = live ? 2.9 : 1.48;
+        for (n = 0; n <= 20; n++) [xs[n], ys[n]] = [x + rx * Math.cos((TAU * n) / 20), y + ry * Math.sin((TAU * n) / 20)];
+        stroke(live ? ice : col, ext * (live ? 0.93 : related ? 0.54 : 0.38), live ? 1.18 : 0.82);
       }
       if (related && !live && ext === 1) {
         const t = (clock * 0.135 + w.phase) % 1;
@@ -273,22 +430,27 @@ export function createChip(canvas, c, families, masks) {
     }
     if (ext > 0.26) {
       const [x, y] = pos(active.terminal);
-      c.globalAlpha = 1;
-      fog(c, x, y, 15, 9, '70,137,255', ext * 0.4);
+      glow(x, y, 15, 9, '70,137,255', ext * 0.4);
       signal(active.track, ice, phase, [0, 0.58], strength);
     }
     for (const w of wires) {
       const k = w === active ? 1 : w.g === group ? 0.65 : 0.38;
       trace(w.pin, '#97b6d4', k * pins, Math.max(1.05, S * 0.018), 0, pins);
     }
-    deck(decks[0], 0, stage(0.36, 1.24));
-    deck(decks[1], 1, stage(0.57, 1.3));
+    body(0, [
+      [0, stage(0.36, 1.24)],
+      [1, stage(0.57, 1.3)],
+    ]);
     for (const w of wires) {
       const live = w === active,
         t = stage(0.69, 1.19);
       if (path(w.lead, 0, t)) {
-        if (live) stroke(ice, 0.105 * t, 5);
-        stroke(live ? ice : palette[w.g], t * (live ? 1 : w.g === group ? 0.56 : 0.27), live ? 1.65 : 0.86);
+        if (live)
+          glowing([
+            [ice, 0.105 * t, 5],
+            [ice, t, 1.65],
+          ]);
+        else stroke(palette[w.g], t * (w.g === group ? 0.56 : 0.27), 0.86);
       }
       if (t > 0.5) point(w.lead.pts[0], Math.max(0.7, S * 0.008), palette[w.g], 0.64 * t);
     }
@@ -304,15 +466,17 @@ export function createChip(canvas, c, families, masks) {
         ]);
         trace(w, '#85aaca', pins * 0.72, Math.max(1.2, S * 0.024));
       }
-    deck(decks[2], 2, lid);
-    if (lid > 0.1) {
-      c.save();
+    body(1, [[2, lid]], (k) => {
+      if (lid <= 0.1) return;
+      k.save();
       shape(seams[1].pts);
-      c.clip();
+      k.clip();
       const [x, y] = pos([0, 0, 0.319]);
-      c.globalAlpha = 1;
-      fog(c, x, y, S * 0.53, S * 0.24, '56,128,233', lid * 0.36);
-      c.restore();
+      k.globalAlpha = 1;
+      fog(k, x, y, S * 0.53, S * 0.24, '56,128,233', lid * 0.36);
+      k.restore();
+    });
+    if (lid > 0.1) {
       seams.forEach((s, i) => {
         const h = (clock * (i ? 0.105 : 0.073) + 0.26 + i * 0.57) % 1,
           a = h - 0.18;
@@ -336,7 +500,6 @@ export function createChip(canvas, c, families, masks) {
           0.65,
         );
     }
-    c.globalCompositeOperation = 'lighter';
     grain.forEach((g, n) => {
       // A landing grain leaves its crossing star sooner, from exactly where that star was, in its color and size.
       const land = landing?.grains[n],
@@ -376,29 +539,28 @@ export function createChip(canvas, c, families, masks) {
       c.globalAlpha = (0.43 + 0.23 * flash) * t;
       c.fillRect(xy[0] - s / 2, xy[1] - s * 0.4, s, s * 0.8);
     });
-    c.globalCompositeOperation = 'source-over';
     if (mark > 0.12) {
       const [x, y] = pos(active.terminal),
-        name = active.name;
-      c.font = '14px Scada, Segoe UI, sans-serif';
-      const tw = c.measureText(name).width,
+        tag = caption(active.name),
+        tw = tag.width,
         left = x < X;
       const lx = Math.max(12, Math.min(W - tw - 12, left ? x - tw - 13 : x + 13)),
         ly = Math.max(54, Math.min(H - 46, y - 12));
       const elbow = left ? lx + tw + 3 : lx - 3;
-      c.globalAlpha = 0.62 * mark;
-      c.strokeStyle = '#9dccff';
-      c.lineWidth = 0.85;
-      c.beginPath();
-      c.moveTo(x, y - 3);
-      c.lineTo(x + (left ? -5 : 5), ly + 3);
-      c.lineTo(elbow, ly + 3);
-      c.stroke();
-      c.globalAlpha = mark;
-      c.fillStyle = '#e1edff';
-      c.textAlign = 'left';
-      c.fillText(name, lx, ly);
+      [xs[0], ys[0], xs[1], ys[1], xs[2], ys[2]] = [x, y - 3, x + (left ? -5 : 5), ly + 3, elbow, ly + 3];
+      n = 3;
+      stroke('#9dccff', 0.62 * mark, 0.85);
+      c.globalAlpha = Math.min(SPRITE_ALPHA, mark);
+      // Whole device pixels keep the pre-rasterised text as sharp as text drawn in place.
+      c.drawImage(
+        tag.image,
+        Math.round((lx - CAPTION_PAD + OX) * D) / D - OX,
+        Math.round((ly - CAPTION_BASE + OY) * D) / D - OY,
+        tag.image.width / D,
+        tag.image.height / D,
+      );
     }
+    c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
   function resize(width, height, ratio, frame = { x: 0, y: 0, w: width, h: height }) {

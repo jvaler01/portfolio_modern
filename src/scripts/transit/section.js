@@ -42,7 +42,11 @@ export function deferredScene(canvas, ctx) {
         box = canvas.getBoundingClientRect();
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, spot.w, spot.h);
+      // Additive, as every star the cover and the menu paint: on a clear canvas it looks the same, and it reuses
+      // the GPU pipeline they already compiled instead of stalling a first visit on a new one.
+      ctx.globalCompositeOperation = "lighter";
       paintCarriers(ctx, stars.map(([x, y, ink]) => [x - box.left, y - box.top, ink]));
+      ctx.globalCompositeOperation = "source-over";
     },
     arrive(points) {
       if (real) real.arrive(points);

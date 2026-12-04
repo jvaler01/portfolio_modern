@@ -40,7 +40,8 @@ function scene() {
 }
 // Sprites and labels are painted once on their own small canvases, outside the scene's frames.
 function offscreen() {
-  return new Proxy({ measureText: () => ({ width: 70 }), createRadialGradient: () => ({ addColorStop() {} }) },
+  const gradient = () => ({ addColorStop() {} });
+  return new Proxy({ measureText: () => ({ width: 70 }), createRadialGradient: gradient, createLinearGradient: gradient },
     { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
 }
 async function withDocument(run) {
@@ -55,11 +56,12 @@ async function withDocument(run) {
 function expectWarmVocabulary(found) {
   expect(found.length).toBeGreaterThan(100);
   const breaking = found.filter(({ kind, mode, alpha, path, gradient }) => {
+    // Images under full opacity are the one kind the cover runs in both modes; everything else is additive.
+    if (kind === "drawImage") return alpha >= 1 || (mode !== "lighter" && mode !== "source-over");
     if (mode !== "lighter") return true;
     if (kind === "stroke") return path !== "ML" && path !== "O";
     if (kind === "fill") return path !== "O" || gradient;
     if (kind === "fillRect") return gradient;
-    if (kind === "drawImage") return alpha >= 1;
     return true;
   });
   expect(breaking).toEqual([]);
@@ -81,4 +83,45 @@ test("the dish draws only kinds of draw the cover and the menu already compiled,
     dish.draw(0, true);
     expectWarmVocabulary(found);
   });
+});
+
+test("the chip draws only kinds of draw the cover and the menu already compiled; its opaque body arrives as an image", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { families } = await import("../src/utils/data/technologiesData.ts");
+  const original = globalThis.ImageData;
+  globalThis.ImageData = class { constructor(data, w, h) { Object.assign(this, { data, width: w, height: h }); } };
+  try {
+    await withDocument(async () => {
+      const { createChip } = await import("../src/scripts/technologies/chip.js");
+      const masks = new Uint8Array(readFileSync(new URL("../public/images/scenes/technologies/marks.bin", import.meta.url)));
+      const { ctx, found } = scene();
+      const canvas = { width: 2200, height: 1520, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+      const chip = createChip(canvas, ctx, families, masks);
+      chip.resize(800, 560, 2, { x: -120, y: -90, w: 1100, h: 760 });
+      chip.arrive(Array.from({ length: COUNT }, (_, i) => [300 + (i % 40) * 9, 200 + Math.floor(i / 40) * 7, 0x76a2ff]));
+      // Landing and forming, settled, switching to another technology, then settled again.
+      for (let i = 0; i < 40; i++) chip.draw(0.1, false);
+      chip.select(0, 2, false);
+      for (let i = 0; i < 12; i++) chip.draw(0.1, false);
+      chip.draw(0, true);
+      expectWarmVocabulary(found);
+      // The decks are laid down as images over the wires they hide, never painted as shapes on this canvas.
+      expect(found.some(({ kind, mode }) => kind === "drawImage" && mode === "source-over")).toBe(true);
+    });
+  } finally {
+    if (original === undefined) delete globalThis.ImageData;
+    else globalThis.ImageData = original;
+  }
+});
+
+test("while the chip's atlas loads, the stand-in holds the crossing stars as additive squares", async () => {
+  const { deferredScene } = await import("../src/scripts/transit/section.js");
+  const { ctx, found } = scene();
+  const canvas = { width: 0, height: 0, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+  const pending = deferredScene(canvas, ctx);
+  pending.resize(800, 560, 1, { x: 0, y: 0, w: 1100, h: 760 });
+  pending.arrive(Array.from({ length: COUNT }, (_, i) => [300 + (i % 40) * 9, 200 + Math.floor(i / 40) * 7, 0x76a2ff]));
+  pending.draw(0.016, false);
+  expect(found.filter(({ kind }) => kind === "fillRect")).toHaveLength(COUNT);
+  expectWarmVocabulary(found);
 });
