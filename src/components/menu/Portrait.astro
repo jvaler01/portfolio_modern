@@ -31,5 +31,7 @@
     background-repeat: no-repeat;
   }
   .portrait:active > :is(svg, canvas) { scale: .98; }
-  :global([data-formation="assembling"]) .portrait > :is(svg, canvas) { opacity:0; }
+  /* While the pixels assemble the SVG stays out of the render: even at opacity 0 Chrome would rasterize it. */
+  :global([data-formation="assembling"]) .portrait > svg { display:none; }
+  :global([data-formation="assembling"]) .portrait > canvas { opacity:0; }
 </style>
