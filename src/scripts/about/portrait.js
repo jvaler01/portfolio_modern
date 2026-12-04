@@ -5,8 +5,9 @@ import { finish, nearestPiece, side, start, study, tilePose } from './pieces.js'
 // The two inks a flying tile carries, and the inks its stars hand back to the menu.
 const ICE = 0xb7e5ff, LILAC = 0xc7abf2;
 const TINTS = ['#b7e5ff', '#c7abf2'];
-// Crossing stars fade out while the tiles they release fly to the portrait.
-const STAR_FADE = .5;
+// Crossing stars fade out while the tiles they release fly to the portrait; arriving, every tile sets off within that
+// time, so the portrait reads as one picture travelling rather than one built anew.
+const STAR_FADE = .5, LAUNCH = .35;
 
 function surface(size) {
     const canvas = document.createElement('canvas');
@@ -23,7 +24,7 @@ function surface(size) {
 export function createPortrait(canvas, ctx, image) {
     let W = 0, H = 0, dpr = 1, ox = 0, oy = 0, center = 0, small = false;
     let size = 0, unit = 1, left = 0, top = 0, atlas = null, tints = [], tiles = [];
-    let time = start, painted = null, stars = null, studying = false;
+    let time = start, painted = null, stars = null, travel = false, studying = false;
 
     function build() {
         small = W <= 600;
@@ -71,17 +72,19 @@ export function createPortrait(canvas, ctx, image) {
         const box = canvas.getBoundingClientRect();
         return [(x - box.left) * dpr, (y - box.top) * dpr];
     }
-    // Each tile leaves from its crossing star while the crossing lasts, from its bank of dust otherwise.
+    // Each tile leaves from its crossing star while the crossing lasts, from its bank of dust otherwise. Both lists run
+    // top to bottom, so each tile leaves from the same part of the picture it lands in.
     function aim() {
         tiles.forEach((tile, i) => {
             if (!stars) { tile.dx = tile.bx; tile.dy = tile.by; return; }
-            const [sx, sy] = toCanvas(stars[i % COUNT]);
+            const [sx, sy] = toCanvas(stars[Math.floor(i * COUNT / tiles.length)]);
             tile.dx = (sx - left - tile.x - tile.w / 2) / unit;
             tile.dy = (sy - top - tile.y - tile.h / 2) / unit;
         });
     }
     function place(tile) {
-        const pose = tilePose(tile.p, time, tile.dx, tile.dy);
+        const piece = travel ? { at: tile.p.at * LAUNCH, duration: tile.p.duration } : tile.p;
+        const pose = tilePose(piece, time, tile.dx, tile.dy);
         if (!pose) return null;
         const dw = Math.max(1, Math.round(tile.w * pose.size)), dh = Math.max(1, Math.round(tile.h * pose.size));
         return { pose, dw, dh,
@@ -136,6 +139,7 @@ export function createPortrait(canvas, ctx, image) {
         arrive(points) {
             if (points?.length !== COUNT) return;
             stars = points;
+            travel = true;
             time = 0;
             painted = null;
             aim();
@@ -154,6 +158,7 @@ export function createPortrait(canvas, ctx, image) {
         // From the banks again, as on a direct visit.
         replay() {
             stars = null;
+            travel = false;
             studying = false;
             time = start;
             painted = null;

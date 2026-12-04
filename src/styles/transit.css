@@ -58,6 +58,11 @@ html[data-transit][data-transit-stars] [data-transit-layer] { display: block; }
     animation: portrait-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
   }
   @keyframes portrait-core { from { opacity: 0; scale: .42; } }
+  /* Toward About the portrait itself travels: it comes apart, in place, into the stars that rebuild it there. */
+  html[data-transit-shape="galaxy"][data-transit="out"][data-transit-to="/about"] [data-portrait] > :is(svg, canvas) {
+    animation: portrait-apart 140ms ease-in both;
+  }
+  @keyframes portrait-apart { to { opacity: 0; } }
   html[data-transit-shape="galaxy"][data-transit="out"] [data-current] {
     animation: threads-core 280ms cubic-bezier(.16, 1, .3, 1) reverse both;
   }

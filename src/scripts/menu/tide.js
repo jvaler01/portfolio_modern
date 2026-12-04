@@ -303,9 +303,14 @@ export function createTide(field, initialTime) {
     flecks.forEach((f, i) => (f.sign > 0 ? lower : upper).push(i));
     return lower.slice(0, SPLIT).concat(upper.slice(0, COUNT - SPLIT));
   })();
+  // Toward About the portrait itself travels: one star per pixel, spread over the whole portrait, in About's tints.
+  const PORTRAIT_INKS = [0xb7e5ff, 0xc7abf2];
+  const portraitStars = Array.from({ length: COUNT }, (_, i) => cells[Math.floor(((i + 0.5) * cells.length) / COUNT)]);
   liveScenes.set(field, {
-    carriers() {
+    carriers(toward) {
       const box = field.getBoundingClientRect();
+      if (toward === "/about")
+        return portraitStars.map((p) => [box.left + w / 2 + R * p.x, box.top + h / 2 + R * p.y, PORTRAIT_INKS[p.seed > 0.54 ? 0 : 1]]);
       return crossing.map((i) => {
         const f = flecks[i],
           u = fract(f.u + world * f.rate),

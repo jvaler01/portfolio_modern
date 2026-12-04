@@ -1,6 +1,6 @@
 import { isMotionPaused } from "../motion.ts";
 import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
-import { arrivalPoints, bridge, COUNT, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
+import { arrivalPoints, arrivalSource, bridge, COUNT, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
 import { bindHistory } from "./history.js";
 import { sampleScene, coldScene } from "./sample.js";
 import { ARRIVE_SPAN, arrivalBlend, arrivalPose, EXIT_SPAN, exitPose, galaxyArrival, liveGalaxies, POSES,
@@ -52,6 +52,7 @@ export function installTransit() {
     delete root.dataset.galaxyPrimed;
     delete root.dataset.transitStars;
     delete root.dataset.transitShape;
+    delete root.dataset.transitTo;
     delete root.dataset.transit;
     // Release the viewport-sized backing store, including on BFCache restore.
     if (canvas.width > 1) canvas.width = canvas.height = 1;
@@ -138,6 +139,7 @@ export function installTransit() {
     } catch { reset(); return false; }
     wrotePacket = true;
     root.dataset.transitShape = "galaxy";
+    root.dataset.transitTo = route(href);
     const stars = lift(href, vw, vh);
     if (stars) root.dataset.transitStars = "";
     clock("out", EXIT_SPAN, p => {
@@ -152,7 +154,8 @@ export function installTransit() {
   // Between the menu and a section the scenes' own stars cross too, as the particle packet.
   function lift(href, vw, vh) {
     if (path === "/" || route(href) === "/") return null;
-    const points = liveScenes.get(field)?.carriers?.();
+    // The scene may hand over different stars depending on where they are going.
+    const points = liveScenes.get(field)?.carriers?.(route(href));
     if (points?.length !== COUNT || !size()) return null;
     const unit = (n) => Math.round(Math.max(0, Math.min(1, n)) * 1e5) / 1e5;
     const stars = points.map(([x, y, ink]) => [unit(x / vw), unit(y / vh), ink]);
@@ -160,9 +163,10 @@ export function installTransit() {
   }
   // Back on the menu, a section's stars fly into the live frame's dust, each to the star it left from.
   function landOnFrame(points) {
-    const from = points.map(([x, y, ink]) => [x * width, y * height, ink]);
+    const from = points.map(([x, y, ink]) => [x * width, y * height, ink]), source = arrivalSource();
     return p => {
-      const to = liveScenes.get(field)?.carriers?.();
+      // Each star lands where it would have left from toward the page it came from.
+      const to = liveScenes.get(field)?.carriers?.(source);
       ctx.clearRect(0, 0, width, height);
       if (!to) return;
       from.forEach(([x, y, ink], i) => {

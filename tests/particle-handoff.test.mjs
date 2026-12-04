@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { COUNT } from "../src/scripts/transit/handoff.js";
 import { carrierSize, liveScenes, SPLIT } from "../src/scripts/transit/crossing.js";
 import { createTide } from "../src/scripts/menu/tide.js";
+import { cells } from "../src/scripts/menu/pixels.js";
 import { careerStages } from "../src/scripts/experience/records";
 import { initialStage } from "../src/scripts/experience/stages";
 
@@ -52,6 +53,27 @@ test("the menu hands over its frame's own dust: the lower violet current first, 
     expect(x).toBeGreaterThanOrEqual(rect.left);
     expect(x).toBeLessThanOrEqual(rect.left + 1280);
   }
+}));
+
+test("toward About the menu hands over its portrait instead: every star leaves from one of its pixels, in About's tints", () => withDocument(() => {
+  const rect = {left: 12, top: 30, width: 1280, height: 700};
+  const field = {dataset: {}, getBoundingClientRect: () => rect,
+    querySelector: q => q === "[data-portrait]" ? {style: {}, dataset: {}} : {getContext: () => recorder()}};
+  const tide = createTide(field, 3.8);
+  tide.resize(1280, 700, 1);
+  tide.draw(0.1, true);
+  const scene = liveScenes.get(field), points = scene.carriers("/about");
+  expect(points).toHaveLength(COUNT);
+  expect(points.every(([, , ink]) => ink === 0xb7e5ff || ink === 0xc7abf2)).toBe(true);
+  // The frame's radius: the portrait's cells are laid out in its units around the scene's center.
+  const R = Math.min(1280 * 0.435, 700 * 0.448);
+  const pixels = cells.map(({x, y}) => [rect.left + 640 + R * x, rect.top + 350 + R * y]);
+  for (const [x, y] of points) expect(pixels.some(([px, py]) => Math.abs(px - x) < .5 && Math.abs(py - y) < .5)).toBe(true);
+  // One star per pixel, spread over the whole portrait rather than one corner of it.
+  expect(new Set(points.map(([x, y]) => x + "," + y)).size).toBe(COUNT);
+  expect(Math.max(...points.map(([, y]) => y)) - Math.min(...points.map(([, y]) => y))).toBeGreaterThan(R * .6);
+  // Every other destination still receives the frame's dust.
+  expect(scene.carriers("/experience")).toEqual(scene.carriers());
 }));
 
 async function dishWith(frame) {

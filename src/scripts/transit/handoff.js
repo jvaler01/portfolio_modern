@@ -98,16 +98,23 @@ export function consumeDeparture(storage, to, type, previous, now = Date.now()) 
     (!previous || (isSceneEdge(previous, to) && same(p.from, previous))) ? p.points : null;
 }
 
-let arrival;
+let arrival, source = null;
 export function arrivalPoints(restored = false) {
   if (arrival === undefined || restored) {
     try {
       const type = restored ? "back_forward" : performance.getEntriesByType("navigation")[0]?.type;
       const click = consumeHandoff(sessionStorage, document.referrer, location.href, type);
       // A restored document's referrer is historical, not the page we just left.
-      const departure = consumeDeparture(sessionStorage, location.href, type, window.navigation?.activation?.from?.url);
+      const previous = window.navigation?.activation?.from?.url;
+      const departure = consumeDeparture(sessionStorage, location.href, type, previous);
       arrival = click || departure;
-    } catch { arrival = null; }
+      source = click ? route(document.referrer) : departure && previous ? route(previous) : null;
+    } catch { arrival = null; source = null; }
   }
   return arrival;
+}
+// The route the arriving stars left from, when it is known.
+export function arrivalSource() {
+  arrivalPoints();
+  return source;
 }
