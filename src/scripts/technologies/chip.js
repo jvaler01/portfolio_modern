@@ -1,4 +1,4 @@
-import { project as plane, sat, ease, mix, morph, sampleMask } from './projection.js';
+import { project as plane, lidPoint, sat, ease, mix, morph, sampleMask } from './projection.js';
 import { sprite } from '../entry/galaxy.js';
 import { carrierAlpha, carrierSize, inkColor, SPLIT } from '../transit/crossing.js';
 import { COUNT } from '../transit/handoff.js';
@@ -9,7 +9,19 @@ import { COUNT } from '../transit/handoff.js';
 // Its opaque body (the decks, their lips and the lid's glow) is painted on the CPU and laid down as an image.
 const SPRITE_ALPHA = 0.996;
 
-export function createChip(canvas, c, families, masks) {
+// From this field width up, every technology's name rests at the end of its own track, so the chip leaves them room.
+export const LABELS_AROUND = 640;
+// Half the length of each family's edge of track ends, and how far out that edge lies.
+const SPREAD = [1.55, 1.35, 0.95],
+  REACH = 1.52;
+
+/**
+ * The particle chip. select(g, i) lights one technology's track and engraves its logo on the core, select(null) lets
+ * it go out; lit ([g, i]) is the one already lit as the chip forms, if any. onLayout receives where each track ends,
+ * in the field's CSS pixels; names() tells how far apart two names must sit (pitch) and how much room the longest needs
+ * beside its track (room), both in CSS pixels.
+ */
+export function createChip(canvas, c, families, masks, { onLayout, lit, names } = {}) {
   const TAU = Math.PI * 2;
   const palette = ['#76a2ff', '#a3caff', '#8d9af4'],
     ice = '#b8eeff';
@@ -29,12 +41,13 @@ export function createChip(canvas, c, families, masks) {
     const f = (t - w.d[k - 1]) / (w.d[k] - w.d[k - 1] || 1);
     return w.pts[k].map((x, j) => mix(w.pts[k - 1][j], x, f));
   }
+  // Each family's tracks end on one straight edge, evenly spaced, so the names beside them read as a column.
   const banks = families.map(({ items: group }, g) =>
     group.map((name, i) => {
       const lane = (i / (group.length - 1)) * 2 - 1,
         h = 0.59 * lane,
-        out = lane * 1.04 + [0.06, -0.12, 0.1][g];
-      const radius = 1.51 + 0.16 * Math.cos(i * 0.81 + g) + 0.24 * Math.abs(lane),
+        out = lane * SPREAD[g] + [0.24, 0.16, 0.1][g];
+      const radius = REACH,
         f = (r, t, z) => side(g, r, t, z);
       const track = wire([
         f(radius, out, -0.108),
@@ -116,9 +129,12 @@ export function createChip(canvas, c, families, masks) {
     logoCache.set(name, shape);
     return shape;
   }
-  let group = 1,
-    active = banks[group][0],
-    art = logoArt(active.name);
+  // current is the lit track (or none); active keeps the last engraved logo while it fades out.
+  let group = lit ? lit[0] : -1,
+    current = lit ? banks[lit[0]][lit[1]] : null,
+    active = current ?? banks[1][0],
+    art = logoArt(active.name),
+    shown = current ? 1 : 0;
   let outgoing = null,
     from = art.points,
     to = from,
@@ -349,29 +365,6 @@ export function createChip(canvas, c, families, masks) {
     c.drawImage(layer.canvas, layer.x + driftX(), layer.y + driftY(), layer.canvas.width / D, layer.canvas.height / D);
     c.globalCompositeOperation = 'lighter';
   }
-  // The active wire's name is text rasterised on the CPU once, then drawn as an image.
-  const CAPTION_PAD = 2,
-    CAPTION_BASE = 16,
-    captions = new Map();
-  function caption(text) {
-    const ready = globalThis.document?.fonts?.check?.('14px Scada') ? 1 : 0,
-      key = text + '@' + D + ':' + ready;
-    let tag = captions.get(key);
-    if (tag) return tag;
-    const image = document.createElement('canvas'),
-      k = image.getContext('2d', { willReadFrequently: true });
-    k.font = '14px Scada, Segoe UI, sans-serif';
-    const width = k.measureText(text).width;
-    image.width = Math.ceil((width + 2 * CAPTION_PAD) * D);
-    image.height = Math.ceil(22 * D);
-    k.setTransform(D, 0, 0, D, 0, 0);
-    k.font = '14px Scada, Segoe UI, sans-serif';
-    k.fillStyle = '#e1edff';
-    k.fillText(text, CAPTION_PAD, CAPTION_BASE);
-    tag = { image, width };
-    captions.set(key, tag);
-    return tag;
-  }
   const stage = (delay, span) => ease((age - delay) / span);
   const logoCloud = () => morph(from, to, (change - 0.11) / 0.66);
   function imprint(shape, light) {
@@ -397,16 +390,17 @@ export function createChip(canvas, c, families, masks) {
     c.globalCompositeOperation = 'lighter';
     const ext = stage(0.02, 1.22),
       pins = stage(0.32, 1.1),
-      lid = stage(0.96, 1.22),
-      mark = stage(1.23, 1.03);
-    const phase = change < 1.1 ? change / 1.1 : ((clock + 1.37) % 3.5) / 2.85,
+      lid = stage(0.96, 1.22);
+    const phase = current ? (change < 1.1 ? change / 1.1 : ((clock + 1.37) % 3.5) / 2.85) : 0,
       strength = ext * (change < 1.1 ? 1 : 0.76);
+    // At rest every track shares one even light; lit, its family stays half bright and the rest dims.
+    const level = (live, related, lit, near, far, rest) => (live ? lit : related ? near : current ? far : rest);
     for (const w of wires) {
-      const live = w === active,
-        related = w.g === group,
+      const live = w === current,
+        related = !!current && w.g === group,
         col = palette[w.g];
       if (path(w.track, 0, ext)) {
-        const core = [col, ext * (live ? 0.97 : related ? 0.48 : 0.29), live ? 1.38 : 0.82];
+        const core = [col, ext * level(live, related, 0.97, 0.48, 0.29, 0.42), live ? 1.38 : 0.82];
         if (live)
           glowing([
             ['#4589ff', 0.17 * ext, 7.5],
@@ -421,20 +415,20 @@ export function createChip(canvas, c, families, masks) {
         const rx = live ? 4.8 : 2.7,
           ry = live ? 2.9 : 1.48;
         for (n = 0; n <= 20; n++) [xs[n], ys[n]] = [x + rx * Math.cos((TAU * n) / 20), y + ry * Math.sin((TAU * n) / 20)];
-        stroke(live ? ice : col, ext * (live ? 0.93 : related ? 0.54 : 0.38), live ? 1.18 : 0.82);
+        stroke(live ? ice : col, ext * level(live, related, 0.93, 0.54, 0.38, 0.5), live ? 1.18 : 0.82);
       }
-      if (related && !live && ext === 1) {
+      if ((related || !current) && !live && ext === 1) {
         const t = (clock * 0.135 + w.phase) % 1;
-        trace(w.track, col, 0.37, 0.98, Math.max(0, t - 0.11), t);
+        trace(w.track, col, related ? 0.37 : 0.24, 0.98, Math.max(0, t - 0.11), t);
       }
     }
-    if (ext > 0.26) {
-      const [x, y] = pos(active.terminal);
+    if (current && ext > 0.26) {
+      const [x, y] = pos(current.terminal);
       glow(x, y, 15, 9, '70,137,255', ext * 0.4);
-      signal(active.track, ice, phase, [0, 0.58], strength);
+      signal(current.track, ice, phase, [0, 0.58], strength);
     }
     for (const w of wires) {
-      const k = w === active ? 1 : w.g === group ? 0.65 : 0.38;
+      const k = level(w === current, !!current && w.g === group, 1, 0.65, 0.38, 0.5);
       trace(w.pin, '#97b6d4', k * pins, Math.max(1.05, S * 0.018), 0, pins);
     }
     body(0, [
@@ -442,7 +436,7 @@ export function createChip(canvas, c, families, masks) {
       [1, stage(0.57, 1.3)],
     ]);
     for (const w of wires) {
-      const live = w === active,
+      const live = w === current,
         t = stage(0.69, 1.19);
       if (path(w.lead, 0, t)) {
         if (live)
@@ -450,13 +444,13 @@ export function createChip(canvas, c, families, masks) {
             [ice, 0.105 * t, 5],
             [ice, t, 1.65],
           ]);
-        else stroke(palette[w.g], t * (w.g === group ? 0.56 : 0.27), 0.86);
+        else stroke(palette[w.g], t * level(false, !!current && w.g === group, 0, 0.56, 0.27, 0.4), 0.86);
       }
       if (t > 0.5) point(w.lead.pts[0], Math.max(0.7, S * 0.008), palette[w.g], 0.64 * t);
     }
-    if (pins > 0.4) {
-      signal(active.pin, ice, phase, [0.58, 0.72], strength);
-      signal(active.lead, ice, phase, [0.72, 1], strength);
+    if (current && pins > 0.4) {
+      signal(current.pin, ice, phase, [0.58, 0.72], strength);
+      signal(current.lead, ice, phase, [0.72, 1], strength);
     }
     for (const p of viaPads)
       if (pins > 0.4) {
@@ -525,41 +519,20 @@ export function createChip(canvas, c, families, masks) {
       c.fillRect(x - size / 2, y - size / 2, size, size);
     });
     const ink = logoCloud(),
-      flash = phase > 0.81 && phase < 1.18 ? Math.sin((Math.PI * (phase - 0.81)) / 0.37) : 0,
+      flash = current && phase > 0.81 && phase < 1.18 ? Math.sin((Math.PI * (phase - 0.81)) / 0.37) : 0,
       cell = Math.max(0.6, Math.min(1.47, S * 0.0117));
-    const fuse = stage(1.38, 0.83);
+    const fuse = stage(1.38, 0.83) * shown;
     imprint(outgoing, 0.66 * fuse * (1 - ease(change / 0.3)));
     imprint(art, (0.66 + 0.1 * flash) * fuse * ease((change - 0.44) / 0.34));
-    ink.forEach((p, i) => {
+    if (shown > 0.004) ink.forEach((p, i) => {
       const t = ease((age - 1.1 - 0.59 * (i / ink.length)) / 0.68);
       if (!t) return;
       const xy = pos(p),
         s = cell;
       c.fillStyle = i % 4 ? '#a5e0ff' : '#c6caff';
-      c.globalAlpha = (0.43 + 0.23 * flash) * t;
+      c.globalAlpha = (0.43 + 0.23 * flash) * t * shown;
       c.fillRect(xy[0] - s / 2, xy[1] - s * 0.4, s, s * 0.8);
     });
-    if (mark > 0.12) {
-      const [x, y] = pos(active.terminal),
-        tag = caption(active.name),
-        tw = tag.width,
-        left = x < X;
-      const lx = Math.max(12, Math.min(W - tw - 12, left ? x - tw - 13 : x + 13)),
-        ly = Math.max(54, Math.min(H - 46, y - 12));
-      const elbow = left ? lx + tw + 3 : lx - 3;
-      [xs[0], ys[0], xs[1], ys[1], xs[2], ys[2]] = [x, y - 3, x + (left ? -5 : 5), ly + 3, elbow, ly + 3];
-      n = 3;
-      stroke('#9dccff', 0.62 * mark, 0.85);
-      c.globalAlpha = Math.min(SPRITE_ALPHA, mark);
-      // Whole device pixels keep the pre-rasterised text as sharp as text drawn in place.
-      c.drawImage(
-        tag.image,
-        Math.round((lx - CAPTION_PAD + OX) * D) / D - OX,
-        Math.round((ly - CAPTION_BASE + OY) * D) / D - OY,
-        tag.image.width / D,
-        tag.image.height / D,
-      );
-    }
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
@@ -580,12 +553,31 @@ export function createChip(canvas, c, families, masks) {
       b = Math.max(...xs),
       u = Math.min(...ys),
       v = Math.max(...ys);
-    const margin = W < 440 ? 16 : 37,
-      top = W < 440 ? 59 : 47,
-      bot = 43;
-    S = Math.min((W - 2 * margin) / (b - a), (H - top - bot) / (v - u));
+    // Around the chip, each side keeps room for the longest name beside its track's end.
+    const top = W < 440 ? 59 : 47,
+      bot = 43,
+      fit = (margin) => Math.min((W - 2 * margin) / (b - a), (H - top - bot) / (v - u));
+    // Names sit around the chip only while neighbouring names on an edge stay a full line apart.
+    const pitch = Math.min(...families.map(({ items }, g) => ((g === 1 ? 0.345 : 0.425) * 2 * SPREAD[g]) / (items.length - 1)));
+    const need = names?.() ?? { pitch: 24, room: 84 },
+      around = W >= LABELS_AROUND && pitch * fit(need.room) >= need.pitch;
+    S = fit(around ? need.room : W < 440 ? 16 : 37);
     X = W / 2 - (S * (a + b)) / 2;
     Y = (H + top - bot) / 2 - (S * (u + v)) / 2;
+    onLayout?.({ around, ends: ends() });
+  }
+  // Where each track ends once the chip has risen, without its drift: the names rest there.
+  function ends() {
+    const rising = lift;
+    lift = 1;
+    still = true;
+    const out = wires.map((w) => {
+      const [x, y] = pos(w.terminal);
+      return { g: w.g, i: w.i, x, y };
+    });
+    still = false;
+    lift = rising;
+    return out;
   }
   // Viewport pixels <-> this scene's coordinates, through the canvas's place on screen.
   const toScene = ([x, y]) => {
@@ -633,6 +625,8 @@ export function createChip(canvas, c, families, masks) {
       return out;
     },
     draw(dt, reduced) {
+      // The engraving lights and fades in about a third of a second.
+      shown = reduced ? +!!current : shown + ((current ? 1 : 0) - shown) * Math.min(1, dt * 9);
       if (reduced) {
         age = 4;
         change = 5;
@@ -643,18 +637,30 @@ export function createChip(canvas, c, families, masks) {
       }
       draw();
     },
+    // One technology lit, or none (g null). From darkness its sparks stream out of its lead into the logo; from
+    // another logo they rearrange; the same logo still fading out simply comes back.
     select(g, i, immediate) {
-      const next = banks[g][i];
-      if (next !== active) {
+      const next = g == null ? null : banks[g][i];
+      if (next === current) return;
+      current = next;
+      group = next ? g : -1;
+      if (immediate) {
+        age = 4;
+        shown = +!!next;
+      }
+      if (!next || (next === active && shown > 0.15)) return;
+      if (shown > 0.15) {
         from = logoCloud();
         outgoing = change > 0.6 ? art : null;
-        art = logoArt(next.name);
-        to = art.points;
-        change = immediate ? 5 : 0;
+      } else {
+        const [u, v] = next.lead.pts.at(-1);
+        from = art.points.map(() => lidPoint(u, v));
+        outgoing = null;
       }
-      group = g;
       active = next;
-      if (immediate) age = 4;
+      art = logoArt(next.name);
+      to = art.points;
+      change = immediate ? 5 : 0;
     },
     replay() {
       landing = null;

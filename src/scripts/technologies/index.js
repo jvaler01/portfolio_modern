@@ -30,41 +30,90 @@ async function enhance(root) {
     return;
   }
   if (!root.isConnected || masks.length !== families.flatMap((f) => f.items).length * 2048) return show(false);
-  const chip = createChip(canvas, context, families, masks);
+
+  // The inventory itself becomes the chip's labels: wide, each name rests at the end of its own track; narrow, the
+  // families stay listed under the chip. Either way nothing is selected until a name is pointed at.
+  const inventory = root.querySelector('.inventory');
+  const items = [...inventory.querySelectorAll('ul')].map((list) => [...list.children]);
+  function place({ around, ends }) {
+    field.dataset.labels = around ? 'around' : 'below';
+    if (around && inventory.parentElement !== field) field.append(inventory);
+    if (!around && inventory.parentElement === field) field.after(inventory);
+    for (const { g, i, x, y } of ends) {
+      items[g][i].style.setProperty('--x', `${x.toFixed(1)}px`);
+      items[g][i].style.setProperty('--y', `${y.toFixed(1)}px`);
+    }
+  }
+  // Angular is lit by default; the chip forms with its logo already engraved.
+  const DEFAULT = [1, 0];
+  // The names' size follows the viewport; a line of it, plus the button's padding, is the least gap between two.
+  const names = () => {
+    const size = parseFloat(getComputedStyle(inventory.querySelector('ul')).fontSize) || 14;
+    return { pitch: 1.15 * size + 4, room: 5.2 * size + 12 };
+  };
+  const chip = createChip(canvas, context, families, masks, { onLayout: place, lit: DEFAULT, names });
   pending.attach(chip);
 
-  const headings = [...root.querySelectorAll('h2')],
-    lists = [...root.querySelectorAll('ul')];
-  const status = root.querySelector('[role=status]'),
-    choices = [3, 0, 1];
-  function makeButton(element, onClick) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = element.textContent;
-    button.addEventListener('click', onClick);
-    element.replaceChildren(button);
-    return button;
-  }
-  const tabs = headings.map((heading, g) => {
-    const button = makeButton(heading, () => pick(g, choices[g]));
-    button.setAttribute('aria-controls', lists[g].id);
-    return button;
-  });
-  const buttons = lists.map((list, g) => [...list.children].map((item, i) => makeButton(item, () => pick(g, i))));
-  function pick(g, i, announce = true) {
-    choices[g] = i;
-    chip.select(g, i, motion.reduced);
-    for (const [k, tab] of tabs.entries()) {
-      lists[k].hidden = k !== g;
-      tab.setAttribute('aria-pressed', String(k === g));
-      buttons[k].forEach((button, j) => button.setAttribute('aria-pressed', String(k === g && j === i)));
+  // Pointing (or keyboard focus) lights a name while it lasts; the pressed one (Angular at first) stays lit otherwise,
+  // until pressed again.
+  let hovered = null,
+    focused = null,
+    pinned = null,
+    leaving = 0;
+  const buttons = items.flatMap((list, g) =>
+    list.map((item, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = item.textContent;
+      button.dataset.g = g;
+      button.dataset.i = i;
+      button.setAttribute('aria-pressed', 'false');
+      item.replaceChildren(button);
+      return button;
+    }),
+  );
+  pinned = buttons.find((button) => +button.dataset.g === DEFAULT[0] && +button.dataset.i === DEFAULT[1]);
+  function update() {
+    const lit = hovered ?? focused ?? pinned;
+    chip.select(lit ? +lit.dataset.g : null, lit ? +lit.dataset.i : null, motion.reduced);
+    for (const button of buttons) {
+      button.toggleAttribute('data-lit', button === lit);
+      button.setAttribute('aria-pressed', String(button === pinned));
     }
-    const { title, items } = families[g],
-      name = items[i];
-    canvas.setAttribute('aria-label', `Microchip de partículas. ${title}: la pista de ${name} ilumina el núcleo.`);
-    if (announce) status.textContent = `${title}: ${name}`;
     motion.render();
   }
+  for (const button of buttons) {
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(leaving);
+      hovered = button;
+      update();
+    });
+    // Crossing from one name to the next never passes through darkness.
+    button.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch' || hovered !== button) return;
+      clearTimeout(leaving);
+      leaving = setTimeout(() => {
+        hovered = null;
+        update();
+      }, 90);
+    });
+    button.addEventListener('focus', () => {
+      if (!button.matches(':focus-visible')) return;
+      focused = button;
+      update();
+    });
+    button.addEventListener('blur', () => {
+      if (focused !== button) return;
+      focused = null;
+      update();
+    });
+    button.addEventListener('click', () => {
+      pinned = pinned === button ? null : button;
+      update();
+    });
+  }
+
   const replayButton = field.querySelector('[data-replay]');
   replayButton.hidden = false;
   replayButton.addEventListener('click', () => {
@@ -72,7 +121,7 @@ async function enhance(root) {
     chip.replay();
     motion.render();
   });
-  pick(1, 0, false);
+  update();
   root.setAttribute('data-enhanced', '');
   show(true);
   motion.render();

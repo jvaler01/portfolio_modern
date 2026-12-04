@@ -15,7 +15,7 @@ import { families } from '../utils/data/technologiesData';
     </header>
     <div class="chip-field" data-transit-field>
       <img class="chip-fallback" src="/images/scenes/technologies/chip.webp" width="1280" height="510" alt="Un microchip en perspectiva con el logotipo de Angular grabado en el núcleo." />
-      <canvas hidden role="img" aria-label="Microchip de partículas con el logotipo de Angular grabado en el núcleo."></canvas>
+      <canvas hidden role="img" aria-label="Microchip de partículas con el logotipo de Angular grabado en el núcleo; cada tecnología tiene su pista, y al señalarla su logotipo se graba en él."></canvas>
       <div class="motion-controls instrument-bank">
         <button type="button" class="scene-control" data-replay hidden>Repetir entrada</button>
       </div>
@@ -28,7 +28,6 @@ import { families } from '../utils/data/technologiesData';
         </ul>
       </section>)}
     </div>
-    <span class="chip-status" role="status" aria-atomic="true"></span>
   </main>
 </Layout>
 
@@ -37,10 +36,16 @@ import { families } from '../utils/data/technologiesData';
 </script>
 
 <style>
-  .technologies { --chip-rule: #344662; }
   .chip-field {
+    --bleed: clamp(1.15rem, 5vw, 5.25rem);
     position: relative; isolation: isolate;
     width: 100%; height: clamp(22rem, 59vh, 39rem);
+  }
+  /* Wide enough for the names to rest around the chip, the field takes the room the list below used to, and reaches
+     over the page's side margins so the names keep their room down to small laptops. */
+  @media (min-width: 56rem) {
+    .chip-field { width: auto; height: clamp(24rem, 72vh, 46rem); margin-inline: calc(-1 * var(--bleed)); }
+    .chip-field .motion-controls { inset-inline: calc(var(--bleed) + clamp(.35rem, 1.4vw, 1rem)); }
   }
   /* The chip draws straight on the shared sky; its canvas may span the first screen around the field. */
   .chip-field canvas { position: absolute; display: block; pointer-events: none; }
@@ -49,50 +54,32 @@ import { families } from '../utils/data/technologiesData';
   .inventory { margin-top: 1.1rem; }
   .inventory section { padding-bottom: 1rem; }
   .inventory h2 { font-size: clamp(1.05rem,2vw,1.3rem); color: #e4eeff; font-weight: 400; }
-  .inventory ul { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .5rem; padding: .55rem 0; margin: 0; }
+  .inventory ul { font-size: clamp(.78rem, .5rem + .45vw, .88rem); list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .5rem; padding: .55rem 0; margin: 0; }
   .inventory li { color: #bdcbe1; }
-  [data-enhanced] .inventory { display: grid; grid-template-columns: 1fr 1.15fr .8fr; align-items: stretch; }
-  [data-enhanced] .inventory section { display: contents; }
-  [data-enhanced] h2 { grid-row: 1; border-block: 1px solid var(--chip-rule); }
-  [data-enhanced] ul { grid-row: 2; grid-column: 1/-1; margin-top: .35rem; }
+  /* Each name is a quiet word of light; pointing at it (or pressing it) lights its track and engraves its logo. */
   .inventory :global(button) {
-    font: inherit; line-height: 1.18; color: inherit; background: transparent; border: 0;
-    min-height: 44px; max-width: 100%; overflow-wrap: anywhere;
+    font: inherit; line-height: 1.15; letter-spacing: .01em; white-space: nowrap;
+    padding: .1rem .4rem; border: 0; color: #9fb2cf; background: none; cursor: pointer;
+    text-shadow: 0 1px 8px #070d18f0; transition: color .18s ease-out;
   }
-  .inventory h2 :global(button) { width: 100%; height: 100%; position: relative; padding: .8rem .45rem; text-wrap: balance; }
-  .inventory h2 :global(button[aria-pressed=true]) { color: #eff7ff; background: #142139; }
-  .inventory h2 :global(button[aria-pressed=true])::after {
-    content: ''; position: absolute; bottom: -1px; left: 12%; right: 12%; height: 2px; background: var(--instrument-signal);
+  .inventory :global(button:is(:hover, :focus-visible, [data-lit], [aria-pressed=true])) { color: #fff; }
+  /* Wide: the inventory lies over the chip, and each name sits just past the end of its own track. */
+  [data-labels=around] .inventory { position: absolute; inset: 0; z-index: 1; margin: 0; pointer-events: none; }
+  [data-labels=around] .inventory h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-labels=around] .inventory li { position: absolute; left: var(--x); top: var(--y); translate: 6px -50%; pointer-events: auto; }
+  [data-labels=around] .inventory section:first-child li { translate: calc(-100% - 6px) -50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* The names arrive once their tracks have drawn out of the crossing. */
+    [data-labels=around] .inventory li { animation: name-in .7s ease-out 1.1s both; }
   }
-  .inventory li :global(button) { padding: .45rem .72rem; border: 1px solid var(--instrument-line); border-radius: 2px; }
-  .inventory li :global(button)::before {
-    content: ''; display: inline-block; vertical-align: .12em; width: .38em; height: .38em; margin-right: .55em;
-    border: 1px solid var(--instrument-notch); border-radius: 50%;
-  }
-  .inventory li :global(button[aria-pressed=true]) { color: #f0f7ff; border-color: #92b5d5; background: #1c3049; }
-  .inventory li :global(button[aria-pressed=true])::before {
-    border-color: var(--instrument-signal); background: var(--instrument-signal); border-radius: 0; rotate: 45deg;
-  }
-  .inventory :global(button:is(:hover, :focus-visible)) { color: white; text-decoration: underline; text-underline-offset: .24em; }
-  .inventory :global(button:active) { translate: 0 1px; }
-  .chip-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @keyframes name-in { from { opacity: 0; } }
+  /* Narrow: the three families stay listed under the chip, still with nothing selected. */
+  [data-labels=below] .inventory ul { gap: 0 .1rem; padding: .25rem 0 0; margin-inline: -.4rem; }
+  [data-labels=below] .inventory h2 { font-size: .95rem; color: #c9d6ee; }
+  [data-labels=below] .inventory :global(button) { min-height: 36px; font-size: .95rem; }
   [hidden] { display:none !important; }
   @media(max-width:600px) {
     .chip-field { height:clamp(16rem,39vh,22rem); }
-    [data-enhanced] h2 { font-size: .94rem; }
-    .inventory h2 :global(button) { padding: .62rem .2rem; }
-    .inventory ul { gap:.15rem .2rem; }
-    .inventory li :global(button) { padding-inline: .5rem; }
   }
   @media(prefers-reduced-motion:reduce) { .motion-controls { display:none; } }
-  @media (max-width: 24rem) {
-    [data-enhanced] .inventory { grid-template-columns: minmax(0, 1fr); }
-    [data-enhanced] h2 { grid-row: auto; border-top: 0; }
-    [data-enhanced] section:first-child h2 { border-top: 1px solid var(--chip-rule); }
-    [data-enhanced] ul { grid-row: 4; }
-    .inventory h2 :global(button) {
-      padding-inline: .85rem; text-align: left; text-wrap: wrap; overflow-wrap: normal;
-    }
-    .inventory h2 :global(button[aria-pressed=true])::after { left: 0; right: auto; bottom: .6rem; top: .6rem; width: 2px; height: auto; }
-  }
 </style>
