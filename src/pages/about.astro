@@ -71,6 +71,8 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
     .copy { max-width: 66ch; color: var(--muted); font-size: clamp(1rem, 1.45vw, 1.15rem); line-height: 1.56; }
     .lead { color: #e6edfa; font-size: clamp(1.22rem, 2.12vw, 1.65rem); line-height: 1.35; margin-bottom: .75rem; }
     .links { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: 1.4rem; }
+    /* The words stand without a box: their ink starts on the text's own edge. */
+    :is(.transport, .links) > :first-child { margin-inline-start: calc(-1 * var(--pad)); }
     .assist { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     @container portrait (max-width: 600px) {
         .opening { grid-template-areas: 'hero' 'identity'; }

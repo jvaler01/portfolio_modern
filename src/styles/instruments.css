@@ -5,15 +5,12 @@
   --instrument-ink: #e4effe;
   --instrument-notch: #7e9fbd;
   --icon-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='m10 5-7 7 7 7M4 12h16'/%3E%3C/svg%3E");
-  --icon-replay: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='M4 3v6h6M4 9a8 8 0 1 1 .8 8'/%3E%3C/svg%3E");
-  --icon-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E");
-  --icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3v18l15-9z'/%3E%3C/svg%3E");
-  --icon-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5'/%3E%3C/svg%3E");
-  --icon-outward: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cpath d='M5 19 19 5M6 5h13v13'/%3E%3C/svg%3E");
 }
 
-/* A shared hardware key; the short registration mark stays legible over moving artwork. */
+/* Every control is a word of light on the night: no box, no icon (only Atrás keeps its arrow). */
 .back-link, .scene-control, .profile-action {
+  /* --pad is the word's inline padding: the thread's reach, and the margin that aligns the ink with its column. */
+  --pad: .85rem; --toward: left; --away: right; --reach-left: var(--pad); --reach-right: var(--pad);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -21,79 +18,72 @@
   gap: .55rem;
   min-height: 44px;
   max-width: 100%;
-  border: 1px solid var(--instrument-line);
-  border-radius: 2px;
-  padding: .5rem .85rem;
-  color: var(--instrument-ink);
-  background: var(--instrument-face);
+  border: 0;
+  padding: .5rem var(--pad);
+  color: #c9d6ee;
+  background: none;
   font-size: .95rem;
   line-height: 1.15;
+  letter-spacing: .02em;
   text-decoration: none;
   text-align: center;
   overflow-wrap: anywhere;
+  /* Legible over moving artwork without a plate behind the word. */
+  text-shadow: 0 1px 10px #070d18e6;
+  transition: color .18s ease-out;
 }
-.back-link { --key-icon: var(--icon-back); }
-.scene-control[data-replay] { --key-icon: var(--icon-replay); }
-.scene-control:is([data-pause], [data-scene-pause]) { --key-icon: var(--icon-pause); }
-.scene-control[data-motion-state="paused"] { --key-icon: var(--icon-play); }
-.profile-action.cv {
-  --key-icon: var(--icon-download);
-  background: #d3e8fa;
-  color: #0c1a2c;
-  border-color: #d3e8fa;
-}
-.profile-action.external {
-  --key-icon: var(--icon-outward);
-  flex-direction: row-reverse;
-  background: transparent;
-  border-color: transparent;
-}
-:is(.back-link, .scene-control, .profile-action)::before {
+/* Going back, the thread runs back too: its star lands under the arrow. */
+.back-link { --toward: right; --away: left; }
+.back-link::before {
   content: '';
   width: 1rem;
   height: 1rem;
   flex: none;
   background: currentColor;
-  mask: var(--key-icon) center / contain no-repeat;
+  mask: var(--icon-back) center / contain no-repeat;
 }
-:is(.back-link, .scene-control)::after {
+
+/* Hover or focus draws a thread of light under the word, like the menu frame's currents: it grows from --toward and
+   ends in a star at --away, flush with the word's edge (--reach-* match the control's inline padding). Odd pixel sizes
+   put the star and the 1px thread on the same pixel row, and the thread stops at the star's center, so the head reads
+   as a star rather than an arrow tip. */
+:is(.back-link, .scene-control, .profile-action, .gate, .menu-page nav a)::after {
   content: '';
   position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid var(--instrument-notch);
-  border-right: 1px solid var(--instrument-notch);
+  left: var(--reach-left);
+  right: var(--reach-right);
+  bottom: var(--thread-drop, 4px);
+  height: 7px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle closest-side, #fff 30%, #cfeaff8c 55%, #abdafe00) var(--away) center / 7px 7px no-repeat,
+    linear-gradient(to var(--away), #abdafe00, #abdafe4d 35%, #d6efff) var(--toward) center / calc(100% - 3.5px) 1px
+      no-repeat;
+  opacity: 0;
+  scale: 0 1;
+  transform-origin: var(--toward) center;
+  transition: scale .5s cubic-bezier(.16, 1, .3, 1), opacity .18s ease-out;
 }
-:is(.back-link, .scene-control, .profile-action):is(:hover, :focus-visible) {
-  border-color: var(--instrument-signal);
-  background: #20344b;
+:is(.back-link, .scene-control, .profile-action, .gate, .menu-page nav a):is(:hover, :focus-visible) {
   color: #fff;
+  outline: none;
 }
-.profile-action.cv:is(:hover, :focus-visible) { background: #eff7ff; color: #0c1a2c; }
-
-/* Sections that stand on the shared galaxy. */
-.galaxy-sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-/* Their controls speak the menu's language: a word of light in a dark eye of the night, an orbit on hover or focus. */
-.galaxy-section :is(.back-link, .scene-control) {
-  isolation: isolate; border-color: transparent; background: transparent; letter-spacing: .02em;
-  transition: color .18s ease-out, letter-spacing .3s cubic-bezier(.16, 1, .3, 1);
+:is(.back-link, .scene-control, .profile-action, .gate, .menu-page nav a):is(:hover, :focus-visible)::after {
+  opacity: 1;
+  scale: 1 1;
 }
-.galaxy-section :is(.back-link, .scene-control)::after {
-  inset: -.1em -.45em; z-index: -1; width: auto; height: auto; border: 1px solid #abdafe00; border-radius: 50%;
-  rotate: -8deg; background: radial-gradient(closest-side, #070d18c2 38%, #070d1873 70%, #070d1800);
-  transition: border-color .18s ease-out, scale .3s cubic-bezier(.16, 1, .3, 1);
+@media (prefers-reduced-motion: reduce) {
+  :is(.back-link, .scene-control, .profile-action, .gate, .menu-page nav a)::after { transition-property: opacity; }
 }
-.galaxy-section :is(.back-link, .scene-control):is(:hover, :focus-visible) {
-  border-color: transparent; background: transparent; color: #fff; letter-spacing: .05em;
-}
-.galaxy-section :is(.back-link, .scene-control):is(:hover, :focus-visible)::after { border-color: #d5eeffb3; scale: 1.04; }
 :is(.back-link, .scene-control, .profile-action):active { translate: 0 1px; }
-:is(.back-link, .scene-control, .profile-action, [data-bearing], .gate, [data-station], .inventory button):focus-visible {
+/* Content selectors keep a focus ring; the words of light answer focus with their thread. */
+:is([data-station], .inventory button):focus-visible {
   outline: 2px solid #d5eeff;
   outline-offset: 3px;
 }
+
+/* Sections that stand on the shared galaxy. */
+.galaxy-sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 
 .page-shell:is(.experience-page, .technologies, .profile) {
   padding-block: clamp(.85rem, 3vw, 2.25rem) 3rem;
@@ -108,7 +98,7 @@
   line-height: 1.05;
   letter-spacing: -.035em;
 }
-.section-head .back-link { flex: none; }
+.section-head .back-link { flex: none; margin-inline-end: calc(-1 * var(--pad)); }
 .instrument-bank {
   display: flex;
   flex-wrap: wrap;
@@ -122,7 +112,8 @@
   pointer-events: none;
 }
 :is(.dish-playback, .motion-controls) > button { pointer-events: auto; }
+:is(.dish-playback, .motion-controls) > :last-child { margin-inline-end: calc(-1 * var(--pad)); }
 @media (max-width: 36rem) {
   .instrument-bank { gap: .25rem; }
-  .instrument-bank .scene-control { padding-inline: .62rem; }
+  .instrument-bank .scene-control { --pad: .62rem; }
 }

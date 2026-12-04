@@ -60,38 +60,26 @@ const destinations = [
     display: grid; grid-template: 1fr 1fr / 1fr 1fr;
     align-items: center; padding: 0 clamp(2rem, 8vw, 9.5rem); gap: clamp(5rem, 22svh, 15rem) 2rem;
   }
-  /* Each bearing is a word of light in a dark eye of the night, like the cover's gate; focus or hover draws the
-     same tilted orbit around it. */
+  /* Each bearing is a word of light resting in a dark eye of the night. Its thread (the shared one, instruments.css)
+     grows out of the portrait's side and reaches past the word toward it, so it reads as arriving from the portrait. */
   nav a {
-    --needle: -45deg;
-    display: inline-flex; position: relative; align-items: center; justify-self: start; gap: .55em;
+    --toward: left; --away: right; --reach-left: -2.6em; --reach-right: 1em;
+    display: inline-flex; position: relative; align-items: center; justify-self: start;
     min-height: 48px; max-width: 100%; padding: .5em 1em; pointer-events: auto; isolation: isolate;
     font-size: clamp(1.12rem, 1.8vw, 1.65rem); line-height: 1.16; letter-spacing: .02em;
-    color: #e4edff; text-decoration: none;
-    transition: color .18s ease-out, letter-spacing .3s cubic-bezier(.16, 1, .3, 1);
+    /* Resting a step below white, so lighting up is the hover's answer; the word itself never moves. */
+    color: #c9d6ee; text-decoration: none; outline: none;
+    transition: color .18s ease-out;
   }
-  /* Four chart bearings: a fixed sight-ring and a needle pointing to its own quadrant. */
+  /* The left column faces the portrait on its right. The head ends flush with the word's outer edge. */
+  nav a:nth-child(odd) { --toward: right; --away: left; --reach-left: 1em; --reach-right: -2.6em; }
   nav a::before {
-    content: ''; width: 1.25em; height: 1.25em; flex: none;
-    background: var(--instrument-signal);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M10 5a10 10 0 1 0 8 0M14 1v5M1 14h4m18 0h4'/%3E%3Cpath fill='black' stroke='none' d='m14 7 3 10-3-1.6-3 1.6z'/%3E%3C/svg%3E") center / contain no-repeat;
-    rotate: var(--needle);
-  }
-  nav a::after {
     content: ''; position: absolute; inset: -.3em -.85em; z-index: -1; border-radius: 50%;
-    /* A gentler tilt than the gate's: a long word needs its orbit to clear both ends. */
-    border: 1px solid #abdafe00; rotate: -8deg;
     background: radial-gradient(closest-side, #070d18d1 38%, #070d1885 70%, #070d1800);
-    transition: border-color .18s ease-out, scale .3s cubic-bezier(.16, 1, .3, 1);
   }
-  nav a[data-bearing=ne] { --needle: 45deg; }
-  nav a[data-bearing=sw] { --needle: -135deg; }
-  nav a[data-bearing=se] { --needle: 135deg; }
   nav a:nth-child(even) { justify-self: end; }
   nav a:nth-child(-n+2) { align-self: end; }
   nav a:nth-child(n+3) { align-self: start; }
-  nav a:is(:hover, :focus-visible) { color: #fff; letter-spacing: .05em; }
-  nav a:is(:hover, :focus-visible)::after { border-color: #d5eeffb3; scale: 1.04; }
   nav a:active { translate: 0 1px; }
   @media (max-width: 39rem) {
     /* Phones: the four bearings gather over the bottom of the scene, just above the name. */
@@ -99,12 +87,15 @@ const destinations = [
       inset: auto 0 5.4rem; justify-content: center; grid-template: auto auto / repeat(2, minmax(0, 11rem));
       gap: .25rem .6rem; padding: 0 1rem;
     }
-    nav a:nth-child(n) { justify-self: stretch; align-self: stretch; font-size: 1.06rem; padding-inline: .7em; }
-    nav a::after { inset: -.15em -.3em; }
+    /* Above the name the portrait is behind, not beside: the thread stays under its word. */
+    nav a:nth-child(n) {
+      justify-self: start; align-self: stretch; font-size: 1.06rem; padding-inline: .7em;
+      --reach-left: .7em; --reach-right: .7em;
+    }
+    nav a::before { inset: -.15em -.3em; }
   }
   @media (max-width: 23rem) {
     nav { padding-inline: .75rem; gap: .4rem; }
-    nav a { gap: .35em; padding-inline: .4em; }
-    nav a::before { width: 1.12em; height: 1.12em; }
+    nav a:nth-child(n) { padding-inline: .4em; --reach-left: .4em; --reach-right: .4em; }
   }
 </style>
