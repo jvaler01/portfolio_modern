@@ -14,8 +14,8 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
 ## Tasks
 
 - [x] T1 S1 S3 S4 — dish draws with segment strokes, sprites and additive squares only (inline) — commit `perf(experience): draw the dish only with GPU pipelines…`, evidence L5
-- [ ] T2 S2 S3 S4 — chip draws the same way (inline)
-- [ ] T3 S5 — identify the Experience DOM pipelines (inline)
+- [x] T2 S2 S3 S4 — chip draws the same way (inline) — commit `65d921b perf(technologies): draw the chip only with GPU pipelines…`, evidence L6
+- [x] T3 S5 — identify the Experience DOM pipelines (inline) — no code change: the remaining gap is Chrome's tab-title raster, evidence L7
 
 ## Log
 
@@ -29,3 +29,10 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
   - Settled-frame parity: brightness +0.4% (1440) and +0.7% (390@2x); mean absolute diff 0.36 and 0.72.
   - Main thread per rAF, settled: 0.43 → 0.40 ms (4x CPU: 2.20 → 1.89), thanks to the cached line layer. Intro: 0.46 → 0.49 ms.
   - New test `tests/gpu-vocabulary.test.mjs`: RED on the previous dish, GREEN now. Suite: 54 pass.
+- L6 T2 evidence. A cold Technologies arrival now creates 0 RGBA8 (canvas) pipelines, down from 6, and no frame stalls in 5 of 5 cold runs.
+  - The chip's decks are painted on a CPU layer (`willReadFrequently`) and laid down as an image; the `ellipse` stroke became a 20-segment ring; the label is a CPU sprite drawn additively and pixel-snapped; the stand-in's carriers paint additively.
+  - Settled-frame parity: brightness +0.4% (1440) and +0.8% (390@2x).
+  - Main thread per rAF: settled equal or lower; intro at 4x CPU 2.55 → 3.34 ms, after throttling layer repaints to 30 per second (6.0 ms without the throttle, because each repaint uploads the layer).
+  - Suite: 56 pass (two new vocabulary tests: the chip and the stand-in).
+- L7 T3 finding. The ~65 ms gap left on Experience is not the page: on a fresh profile Chrome rasterizes the long faded tab title (BitmapText + LinearGradient, BGRA8 MSAA). Removing the "Atrás" icon or arriving by `goto` changed nothing; forcing `document.title = "X"` removed it. With the title forced, 5 cold runs: Experience 0–1 gap of 33 ms (one run 33/38/46 ms), Technologies none.
+  - Out of scope, pre-existing: the cover → home first arrival still stalls 3 × 110–150 ms in 2–3 of 5 cold runs; the home compiles 39 pipelines.
