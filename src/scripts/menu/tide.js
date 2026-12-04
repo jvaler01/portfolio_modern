@@ -303,22 +303,26 @@ export function createTide(field, initialTime) {
     flecks.forEach((f, i) => (f.sign > 0 ? lower : upper).push(i));
     return lower.slice(0, SPLIT).concat(upper.slice(0, COUNT - SPLIT));
   })();
-  // Toward About the portrait itself travels: one star per pixel, spread over the whole portrait, in About's tints.
+  // Toward About the portrait itself travels with its wake: the first SPLIT stars are its pixels, one per pixel spread
+  // over the whole portrait, in About's tints; the rest are the frame's dust, half from each current.
   const PORTRAIT_INKS = [0xb7e5ff, 0xc7abf2];
-  const portraitStars = Array.from({ length: COUNT }, (_, i) => cells[Math.floor(((i + 0.5) * cells.length) / COUNT)]);
+  const portraitStars = Array.from({ length: SPLIT }, (_, i) => cells[Math.floor(((i + 0.5) * cells.length) / SPLIT)]);
+  const half = (COUNT - SPLIT) / 2,
+    wake = crossing.slice(0, half).concat(crossing.slice(SPLIT, SPLIT + half));
+  function dust(i, box) {
+    const f = flecks[i],
+      u = fract(f.u + world * f.rate),
+      p = thread(u, f.rail, f.sign, null),
+      y = p[1] + R * (0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026),
+      ink = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac;
+    return [box.left + p[0], box.top + y, parseInt(ink.slice(1), 16)];
+  }
   liveScenes.set(field, {
     carriers(toward) {
       const box = field.getBoundingClientRect();
-      if (toward === "/about")
-        return portraitStars.map((p) => [box.left + w / 2 + R * p.x, box.top + h / 2 + R * p.y, PORTRAIT_INKS[p.seed > 0.54 ? 0 : 1]]);
-      return crossing.map((i) => {
-        const f = flecks[i],
-          u = fract(f.u + world * f.rate),
-          p = thread(u, f.rail, f.sign, null),
-          y = p[1] + R * (0.01 * Math.sin(world * 0.78 + TAU * f.seed + u * 9) + (f.seed - 0.5) * 0.026),
-          ink = f.sign < 0 ? (i % 5 ? skyBlue : ice) : i % 5 ? amethyst : lilac;
-        return [box.left + p[0], box.top + y, parseInt(ink.slice(1), 16)];
-      });
+      if (toward !== "/about") return crossing.map((i) => dust(i, box));
+      const pixels = portraitStars.map((p) => [box.left + w / 2 + R * p.x, box.top + h / 2 + R * p.y, PORTRAIT_INKS[p.seed > 0.54 ? 0 : 1]]);
+      return pixels.concat(wake.map((i) => dust(i, box)));
     },
   });
   return {

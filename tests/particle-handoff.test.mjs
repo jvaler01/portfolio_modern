@@ -55,25 +55,29 @@ test("the menu hands over its frame's own dust: the lower violet current first, 
   }
 }));
 
-test("toward About the menu hands over its portrait instead: every star leaves from one of its pixels, in About's tints", () => withDocument(() => {
+test("toward About the menu hands over its portrait and its wake: half its pixels, then half of each current", () => withDocument(() => {
   const rect = {left: 12, top: 30, width: 1280, height: 700};
   const field = {dataset: {}, getBoundingClientRect: () => rect,
     querySelector: q => q === "[data-portrait]" ? {style: {}, dataset: {}} : {getContext: () => recorder()}};
   const tide = createTide(field, 3.8);
   tide.resize(1280, 700, 1);
   tide.draw(0.1, true);
-  const scene = liveScenes.get(field), points = scene.carriers("/about");
+  const scene = liveScenes.get(field), points = scene.carriers("/about"), dust = scene.carriers();
   expect(points).toHaveLength(COUNT);
-  expect(points.every(([, , ink]) => ink === 0xb7e5ff || ink === 0xc7abf2)).toBe(true);
+  const portrait = points.slice(0, SPLIT), wake = points.slice(SPLIT), half = (COUNT - SPLIT) / 2;
+  expect(portrait.every(([, , ink]) => ink === 0xb7e5ff || ink === 0xc7abf2)).toBe(true);
   // The frame's radius: the portrait's cells are laid out in its units around the scene's center.
   const R = Math.min(1280 * 0.435, 700 * 0.448);
   const pixels = cells.map(({x, y}) => [rect.left + 640 + R * x, rect.top + 350 + R * y]);
-  for (const [x, y] of points) expect(pixels.some(([px, py]) => Math.abs(px - x) < .5 && Math.abs(py - y) < .5)).toBe(true);
+  for (const [x, y] of portrait) expect(pixels.some(([px, py]) => Math.abs(px - x) < .5 && Math.abs(py - y) < .5)).toBe(true);
   // One star per pixel, spread over the whole portrait rather than one corner of it.
-  expect(new Set(points.map(([x, y]) => x + "," + y)).size).toBe(COUNT);
-  expect(Math.max(...points.map(([, y]) => y)) - Math.min(...points.map(([, y]) => y))).toBeGreaterThan(R * .6);
+  expect(new Set(portrait.map(([x, y]) => x + "," + y)).size).toBe(SPLIT);
+  expect(Math.max(...portrait.map(([, y]) => y)) - Math.min(...portrait.map(([, y]) => y))).toBeGreaterThan(R * .6);
+  // The wake is the frame's own dust, as drawn now: the start of the lower violet current, then of the upper blue one.
+  expect(wake.slice(0, half)).toEqual(dust.slice(0, half));
+  expect(wake.slice(half)).toEqual(dust.slice(SPLIT, SPLIT + half));
   // Every other destination still receives the frame's dust.
-  expect(scene.carriers("/experience")).toEqual(scene.carriers());
+  expect(scene.carriers("/experience")).toEqual(dust);
 }));
 
 async function dishWith(frame) {
@@ -193,4 +197,47 @@ test("leaving, the chip hands over its body rings first, then its circuit tracks
     expect(points.slice(0, SPLIT).every(([, , ink]) => body.has(ink))).toBe(true);
     expect(points.slice(SPLIT).every(([, , ink]) => tracks.has(ink))).toBe(true);
   }));
+});
+
+test("arriving at About, the first half of the stars releases the portrait and the rest become its wake, handed back", async () => {
+  const original = globalThis.document;
+  // Offscreen atlases report every pixel as opaque, so the portrait has a tile in every cell.
+  const offscreen = () => new Proxy(recorder(), {get: (o, k) => k === "getImageData"
+    ? (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4).fill(255)}) : o[k]});
+  globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => offscreen()})};
+  try {
+    const { createPortrait } = await import("../src/scripts/about/portrait.js");
+    const ctx = recorder(), canvas = {width: 0, height: 0, getBoundingClientRect: () => ({left: 0, top: 0})};
+    const portrait = createPortrait(canvas, ctx, {naturalWidth: 694, naturalHeight: 694});
+    portrait.resize(800, 400, 1, {x: -100, y: -80, w: 1200, h: 800});
+    const half = (COUNT - SPLIT) / 2;
+    const points = Array.from({length: COUNT}, (_, i) => [200 + (i * 37) % 800, 100 + (i * 23) % 500,
+      i < SPLIT ? 0xb7e5ff : i < SPLIT + half ? 0xac95ef : 0x76cfff]);
+    portrait.arrive(points);
+    ctx.fills.length = 0;
+    portrait.draw(0, false);
+    // At the seam the wake is exactly the crossing stars, drawn as every page draws them.
+    const seam = portrait.carriers();
+    expect(seam).toHaveLength(COUNT);
+    seam.slice(SPLIT).forEach(([x, y, ink], j) => {
+      const [px, py, pink] = points[SPLIT + j];
+      expect(x).toBeCloseTo(px, 6);
+      expect(y).toBeCloseTo(py, 6);
+      expect(ink).toBe(pink);
+      expect(ctx.fills.some(f => Math.abs(f.x - px) < 1e-6 && Math.abs(f.y - py) < 1e-6 && f.fill === hex(pink) &&
+        Math.abs(f.size - carrierSize(SPLIT + j)) < 1e-6)).toBe(true);
+    });
+    for (let i = 0; i < 40; i++) portrait.draw(0.1, false);
+    const settled = portrait.carriers();
+    expect(settled.slice(0, SPLIT).every(([, , ink]) => ink === 0xb7e5ff || ink === 0xc7abf2)).toBe(true);
+    // The wake keeps its inks and flows on either side of the portrait: the violet current right, the blue one left.
+    const violet = settled.slice(SPLIT, SPLIT + half), blue = settled.slice(SPLIT + half);
+    violet.forEach(([, , ink], j) => expect(ink).toBe(points[SPLIT + j][2]));
+    blue.forEach(([, , ink], j) => expect(ink).toBe(points[SPLIT + half + j][2]));
+    const center = 100 + 800 * .68, meanX = list => list.reduce((s, [x]) => s + x, 0) / list.length;
+    expect(meanX(violet)).toBeGreaterThan(center);
+    expect(meanX(blue)).toBeLessThan(center);
+  } finally {
+    if (original === undefined) delete globalThis.document; else globalThis.document = original;
+  }
 });

@@ -17,6 +17,7 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
 - [x] T2 S2 S5 — About scene on the galaxy, mounted with `mountSection` (inline) — commit `feat(about): build the portrait on the shared galaxy from the menu's stars`, evidence L4
 - [x] T5 S5 — sections no longer flash their finished picture before the scene builds (inline) — commit `fix(transit): keep the sections' finished pictures out of the galaxy crossing`, evidence L6
 - [x] T6 S2 — the portrait travels between the menu and About instead of folding into the core (inline) — commit `feat(about): carry the menu's portrait itself into About and back`, evidence L8
+- [x] T7 S2 — the menu's wake crosses into About as the portrait's two currents, and back (inline) — commit `feat(about): carry the menu's wake into About as two currents around the portrait`, evidence L10
 - [ ] T3 S3 — explorable portrait (inline, waits on user facts)
 - [ ] T4 S4 — content blocks (inline, waits on user content)
 
@@ -39,3 +40,10 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
   - Arriving, each About tile leaves from the star at the same height of the picture, and every tile sets off within 0.47 s, so the picture reads as travelling. Back on the menu, About's stars land on the portrait's pixels while it lights up.
   - New test in `particle-handoff`: toward About every star sits on a portrait pixel, one per pixel, spread over the portrait, in About's tints, and other destinations still get the frame's dust (RED before, GREEN after). Suite: 57 pass.
   - Contact sheets of both crossings confirmed the motion. Cold About arrivals: 8 traced runs with no gap over 50 ms; 2 of 10 untraced runs had isolated 150–217 ms stalls, one of them on the menu before leaving, which this change does not touch; not reproduced under tracing.
+- L9 (2026-12-04) "Esta guay pero nos falta algo que hacer con la estela de la home en esta pantalla no? igual que en las otras"
+- L10 T7 evidence.
+  - Toward About, the menu now hands over half its stars on the portrait's pixels (SPLIT) and the other half from its frame's dust: the lower violet current and the upper blue one, the same flecks it sends to the other sections. Arriving, the portrait's stars build it as before, and the dust settles in 0.9 s into two currents beside the portrait, violet to the right and blue to the left, in the inks it arrived with. Leaving, About hands back both: tile points and the currents' motes where they are, which land on the menu's portrait and frame.
+  - The currents' resting alpha averaged about 0.08 and vanished on the galaxy; it now rests near 0.2 and brightens while the portrait builds.
+  - Tests in `particle-handoff`: toward About the menu's carriers are portrait pixels followed by its two frame currents; arriving, About's first SPLIT stars release the portrait and the rest become the wake, which it hands back unchanged at the seam (violet right of center, blue left). RED before, GREEN after. Suite: 58 pass.
+  - Browser checks (1440 desktop, 390@2x mobile): the dust lifts along the frame and settles beside the portrait; on return it lands on the frame.
+  - Cold About arrivals first stalled 117–208 ms in 7 of 20 untraced runs (1 of 6 on the code before the wake). Each landing mote read the canvas's layout box every frame; reading it once per frame brought this to 0 of 8 runs over 100 ms (longest gap 38 ms).
