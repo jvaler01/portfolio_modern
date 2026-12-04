@@ -15,6 +15,7 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
 
 - [x] T1 S1 — duplicate heading and accent (inline) — commit `fix: spell the name with its accent everywhere`; the heading is in T2's commit. The title choice is still pending on the user.
 - [x] T2 S2 S5 — About scene on the galaxy, mounted with `mountSection` (inline) — commit `feat(about): build the portrait on the shared galaxy from the menu's stars`, evidence L4
+- [x] T5 S5 — sections no longer flash their finished picture before the scene builds (inline) — commit `fix(transit): keep the sections' finished pictures out of the galaxy crossing`, evidence L6
 - [ ] T3 S3 — explorable portrait (inline, waits on user facts)
 - [ ] T4 S4 — content blocks (inline, waits on user content)
 
@@ -29,3 +30,5 @@ Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build`
   - Tests: `galaxy-crossing` now pins Home ↔ About as a galaxy crossing and About's pose (RED 2 failures on the previous code, GREEN after); `static-scenes` now expects About to opt into view transitions. Suite: 56 pass.
   - Browser checks (desktop 1440 and mobile 390@2x): the crossing in (stars → flying tiles → settled portrait on the galaxy), back to the menu (the portrait's stars land on the frame), browser back and forward, reduced motion (settled, and the half-built study), and no JavaScript (static portrait). No page errors; the "ViewTransition opt-in disabled" console message also appears on the Experience crossing, so it predates this change.
   - Cold crossing to About: a 141–150 ms stall in 4 of 5 runs came from the static fallback image's gradient mask being rasterized under the hold. During the galaxy crossing that image is now `display: none` until the portrait is painted: 0 stalls over 100 ms in 6 runs (two runs had a 62–100 ms gap).
+- L5 (2026-12-04) "Vale la ida a sobre mi queda rara porque la foto y la animacion de home se van al fondo pero luego la de sobre mi si se genera como desde la de la home. y por otro lado las de experiencia y tecnologia a veces no se hace la animacion de transicion y se ve la foto final y luego la animacion"
+- L6 T5 evidence. Reproduced: on arrival at Experience the hold ended one frame before the scene mounted in 2 of 5 runs, showing the finished antenna picture at full opacity (`rec/section-poster.mjs`); Technologies showed its chip picture the same way in 1 of 7. During the galaxy crossing the poster (until `data-ready`) and the chip picture (while its canvas is hidden) are now `display: none`: 0 flashes in 12 runs, and 0 in 9 more with the click at 300, 900 and 1800 ms into the home's intro. Suite: 56 pass.
