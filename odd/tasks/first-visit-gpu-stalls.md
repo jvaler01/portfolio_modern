@@ -1,7 +1,7 @@
 # First-visit GPU stalls on section arrival
 
 Objective: remove the first-visit frame stalls when arriving at Experience and Technologies, by drawing their scenes only with GPU pipelines the cover and the home have already compiled.
-Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build` then `bun test`; Chrome probes in the session scratchpad (`rec/pipes.mjs`, `rec/warm.mjs`).
+Branch: `portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build` then `bun test`; Chrome probes in the session scratchpad (`rec/pipes.mjs`, `rec/warm.mjs`).
 
 ## Specs
 

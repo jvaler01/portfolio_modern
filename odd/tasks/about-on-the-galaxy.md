@@ -1,7 +1,7 @@
 # About on the shared galaxy
 
 Objective: bring the About page into the shared galaxy like Experience and Technologies, make the portrait explorable, replace the generic copy with concrete content, and fix the page's errors.
-Branch: `codex/portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build` then `bun test`; Chrome probes in the session scratchpad (`rec/about-shot.mjs`, `rec/pipes.mjs`).
+Branch: `portfolio-estelar`. Delivery: ask-on-risk. Tests: `bun run build` then `bun test`; Chrome probes in the session scratchpad (`rec/about-shot.mjs`, `rec/pipes.mjs`).
 
 ## Specs
 

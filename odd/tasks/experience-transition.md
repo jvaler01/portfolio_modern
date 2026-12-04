@@ -1,5 +1,5 @@
 # Home ↔ Experience transition
-Integrate the Experience scene with the shared galaxy and make the menu's own particles build the dish. Branch `codex/portfolio-estelar` (base `5309942`… current head), local work units, ask-on-risk, no publishing.
+Integrate the Experience scene with the shared galaxy and make the menu's own particles build the dish. Branch `portfolio-estelar` (base `5309942`… current head), local work units, ask-on-risk, no publishing.
 Checks: `bun run build` then `bun test`; real-Chrome recordings of `/home` → `/experience` and back (desktop, mobile, reduced); back/forward-cache probe; captures of the settled page.
 
 ## Specs

@@ -1,5 +1,5 @@
 # Entry spiral to menu frame
-Branch: `codex/portfolio-estelar`, base `809f9b7`. Local work unit, ask-on-risk, no publishing. Forecast: about 300 authored changed lines.
+Branch: `portfolio-estelar`, base `809f9b7`. Local work unit, ask-on-risk, no publishing. Forecast: about 300 authored changed lines.
 Checks: Bun geometry/navigation tests, Astro production build, real desktop/mobile Chrome playback.
 
 ## Specs

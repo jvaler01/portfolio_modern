@@ -1,5 +1,5 @@
 # Orbital continuity
-Connect the five existing portfolio scenes and refine their controls on `codex/portfolio-estelar` (base `77c1404`). Local delivery, ask-on-risk, no publish.
+Connect the five existing portfolio scenes and refine their controls on `portfolio-estelar` (base `77c1404`). Local delivery, ask-on-risk, no publish.
 Checks: Bun focused and full tests, Astro production build, real browser motion and controls on desktop/mobile. Forecast: 650–1,000 authored changed lines in coherent work units.
 
 ## Specs

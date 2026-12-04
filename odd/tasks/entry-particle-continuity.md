@@ -1,5 +1,5 @@
 # Entry particles carried into home
-Branch: `codex/portfolio-estelar`, base `e6009ac`. Local work units, ask-on-risk, no publishing. Forecast: about 600 authored changed lines.
+Branch: `portfolio-estelar`, base `e6009ac`. Local work units, ask-on-risk, no publishing. Forecast: about 600 authored changed lines.
 Checks: `bun test`, `bun run build`, Impeccable motion captures (normal + reduced) on desktop and mobile.
 
 ## Specs

@@ -1,5 +1,5 @@
 # Stellar portfolio integration
-Integrate five selected screen studies into the existing Astro/Bun portfolio on `codex/portfolio-estelar` (base `9d5c6b3`). Local delivery, ask-on-risk, no push or release.
+Integrate five selected screen studies into the existing Astro/Bun portfolio on `portfolio-estelar` (base `9d5c6b3`). Local delivery, ask-on-risk, no push or release.
 Checks: Bun focused tests, `bun run build`, `bun test`, local desktop/mobile browser walkthrough. Forecast: about 1,600–2,400 authored changed lines plus recovered art assets, in independently removable work units.
 
 ## Specs

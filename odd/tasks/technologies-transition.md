@@ -1,5 +1,5 @@
 # Home ↔ Technologies transition
-Same integration as Experience for the Technologies chip, reusing one shared section mount. Branch `codex/portfolio-estelar` (base `fd25df3`), local work units, ask-on-risk, no publishing.
+Same integration as Experience for the Technologies chip, reusing one shared section mount. Branch `portfolio-estelar` (base `fd25df3`), local work units, ask-on-risk, no publishing.
 Checks: `bun run build` then `bun test`; real-Chrome recordings of `/home` → `/technologies` and back (desktop, mobile); reduced/paused; back/forward-cache probe; horizontal-overflow probe; captures of the settled page.
 
 ## Specs
