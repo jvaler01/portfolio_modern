@@ -176,7 +176,7 @@ test("settling snaps to the page's own pose at once, even while the clock is sto
   expect(round(crossing.ctx.ops)).toEqual(round(resting.ctx.ops));
 }));
 
-function prime({type = "navigate", referrer = entry, href = home, reduced = false, paused = false, age = 10, packet = true} = {}) {
+function prime({type = "navigate", referrer = entry, href = home, reduced = false, age = 10, packet = true} = {}) {
   const boot = readFileSync(new URL("../src/scripts/transit/prime-galaxy.js", import.meta.url), "utf8");
   const dataset = {}, now = 50000;
   let expire;
@@ -185,7 +185,7 @@ function prime({type = "navigate", referrer = entry, href = home, reduced = fals
     document: {documentElement: {dataset, hasAttribute: k => k === "data-galaxy-primed" && "galaxyPrimed" in dataset},
       referrer, currentScript: {dataset: {key: GALAXY_KEY}}},
     performance: {getEntriesByType: () => [{type}]}, location: {href}, Date: {now: () => now}, URL,
-    sessionStorage: {getItem: k => k === GALAXY_KEY ? raw : paused ? "1" : null},
+    sessionStorage: {getItem: k => k === GALAXY_KEY ? raw : null},
     matchMedia: () => ({matches: reduced}), setTimeout: fn => { expire = fn; },
   });
   return {dataset, expire};
@@ -197,7 +197,7 @@ test("before any module loads, a fresh crossing hides the page's chrome until th
   // A stalled module still leaves the ordinary page.
   primed.expire();
   expect(primed.dataset).toEqual({});
-  for (const options of [{type: "reload"}, {type: "back_forward"}, {reduced: true}, {paused: true}, {age: 7000},
+  for (const options of [{type: "reload"}, {type: "back_forward"}, {reduced: true}, {age: 7000},
     {packet: false}, {referrer: ""}, {referrer: entry + "about"}, {href: entry}])
     expect(prime(options).dataset).toEqual({});
 });

@@ -14,11 +14,9 @@ if (field) {
     arrival: crossing && landingIn(sky, crossing),
   });
   if (renderer) {
-    const motion = createMotion(field, {
-      pauseButton: document.querySelector("[data-scene-pause]"),
+    createMotion(field, {
       fps: 60,
       ...renderer,
     });
-    if (motion.paused) renderer.draw(0, true);
   }
 }

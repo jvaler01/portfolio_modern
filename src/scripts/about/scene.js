@@ -7,14 +7,14 @@ export function mountAbout(root) {
     const field = root.querySelector('[data-scene="about"]'), image = field?.querySelector('img');
     const canvas = field?.querySelector('[data-tiles]'), ctx = canvas?.getContext('2d');
     const controls = root.querySelector('[data-transport]');
-    const replay = controls?.querySelector('[data-replay]'), pauseButton = controls?.querySelector('[data-pause]');
+    const replay = controls?.querySelector('[data-replay]');
     const status = root.querySelector('[data-status]');
-    if (!image || !ctx || !replay || !pauseButton) return;
+    if (!image || !ctx || !replay) return;
 
     const portrait = createPortrait(canvas, ctx, image);
     const ready = () => image.complete && image.naturalWidth > 0;
     const pending = ready() ? null : deferredScene(canvas, ctx);
-    const motion = mountSection({ page: 'about', field, canvas, scene: pending ?? portrait, pauseButton });
+    const motion = mountSection({ page: 'about', field, canvas, scene: pending ?? portrait });
     let studying = false;
     const label = () => {
         replay.textContent = motion.reduced ? (studying ? 'Ver retrato terminado' : 'Ver paso intermedio') : 'Reconstruir retrato';
@@ -43,7 +43,6 @@ export function mountAbout(root) {
             status.textContent = studying ? 'Ensamblaje a medio formar.' : 'Retrato terminado.';
         } else {
             portrait.replay();
-            motion.setPaused(false);
             status.textContent = 'Reconstrucción iniciada.';
         }
         label();

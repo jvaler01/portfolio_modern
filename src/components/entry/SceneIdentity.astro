@@ -7,7 +7,6 @@ const { centered = false, overlay = false } = Astro.props;
     <h1>Jorge Valero Martín</h1>
     <p>Front-End Developer</p>
   </div>
-  <button type="button" class="playback scene-control" data-scene-pause hidden>Pausar</button>
 </footer>
 
 <style>
@@ -24,7 +23,6 @@ const { centered = false, overlay = false } = Astro.props;
   .identity h1 { font-size: clamp(1.45rem, 2.45vw, 2.3rem); font-weight: 400; line-height: 1.1; letter-spacing: -.025em; color: #eff4ff; }
   .identity p { margin: .26rem 0 0; color: #b7c8e0; font-size: clamp(.94rem, 1.25vw, 1.08rem); }
   .centered { justify-content: center; text-align: center; border: 0; background: var(--background); padding-top: .5rem; }
-  .centered .playback { position: absolute; right: clamp(1.25rem, 4vw, 4rem); }
   .identity::before {
     content: ''; position: absolute; inset: 0 auto auto clamp(1.25rem, 4vw, 4rem);
     width: 2rem; height: 1px; background: var(--instrument-notch);
@@ -41,8 +39,6 @@ const { centered = false, overlay = false } = Astro.props;
     .identity { gap: .5rem; padding: .85rem 1rem; text-align: left; }
     .identity h1 { font-size: 1.28rem; }
     .centered { justify-content: space-between; }
-    .centered .playback { position: relative; right: auto; }
     .centered::before { left: 1rem; }
-    .playback { padding-inline: .62rem; }
   }
 </style>

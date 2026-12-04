@@ -25,12 +25,10 @@ if (field) {
     createTide(field, time),
   ].filter(Boolean);
   if (layers.length) {
-    const motion = createMotion(field, {
-      pauseButton: document.querySelector("[data-scene-pause]"),
+    createMotion(field, {
       fps: 60,
       resize: (width, height, ratio) => layers.forEach((layer) => layer.resize(width, height, ratio)),
       draw: (dt, still) => layers.forEach((layer) => layer.draw(dt, still)),
     });
-    if (motion.paused) layers.forEach((layer) => layer.draw(0, true));
   }
 }

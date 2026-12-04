@@ -24,7 +24,6 @@ const [lead, ...paragraph] = aboutData.text.match(/[^.]+(?:\.|$)/g) ?? [aboutDat
                 <h1>{firstName} <span>{surnames.join(' ')}</span></h1>
                 <div class="transport instrument-bank" role="group" aria-label="Animación del retrato" data-transport hidden>
                     <button class="scene-control" type="button" data-replay>Reconstruir retrato</button>
-                    <button class="scene-control" type="button" data-pause hidden>Pausar</button>
                 </div>
                 <span class="assist" data-status role="status"></span>
             </div>

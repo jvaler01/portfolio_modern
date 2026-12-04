@@ -9,8 +9,7 @@ async function enhance(root) {
   if (!context) return;
   // The ground and the crossing never wait on the chip's logo atlas: a stand-in holds the arriving stars.
   const pending = deferredScene(canvas, context);
-  const pauseButton = field.querySelector('[data-scene-pause]');
-  const motion = mountSection({ page: 'technologies', field, canvas, scene: pending, pauseButton });
+  const motion = mountSection({ page: 'technologies', field, canvas, scene: pending });
   const fallback = field.querySelector('.chip-fallback');
   const show = (live) => {
     canvas.hidden = !live;
@@ -54,7 +53,7 @@ async function enhance(root) {
   const buttons = lists.map((list, g) => [...list.children].map((item, i) => makeButton(item, () => pick(g, i))));
   function pick(g, i, announce = true) {
     choices[g] = i;
-    chip.select(g, i, motion.paused || motion.reduced);
+    chip.select(g, i, motion.reduced);
     for (const [k, tab] of tabs.entries()) {
       lists[k].hidden = k !== g;
       tab.setAttribute('aria-pressed', String(k === g));
@@ -71,7 +70,6 @@ async function enhance(root) {
   replayButton.addEventListener('click', () => {
     if (motion.reduced) return;
     chip.replay();
-    motion.setPaused(false);
     motion.render();
   });
   pick(1, 0, false);

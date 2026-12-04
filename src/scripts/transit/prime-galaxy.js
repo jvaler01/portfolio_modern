@@ -3,8 +3,7 @@
 (() => {
   try {
     if (performance.getEntriesByType("navigation")[0]?.type !== "navigate" || !document.referrer ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        sessionStorage.getItem("portfolio.motion.paused") === "1") return;
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const raw = sessionStorage.getItem(document.currentScript.dataset.key);
     if (!raw || raw.length > 4000) return;
     const p = JSON.parse(raw), age = Date.now() - p.at;

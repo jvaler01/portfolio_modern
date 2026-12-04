@@ -1,4 +1,3 @@
-import { isMotionPaused } from "../motion.ts";
 import { consumeGalaxy, COUNT } from "./handoff.js";
 
 // One galaxy, three states: inclined and bright on the cover, face-on and dim behind the menu, dimmer behind the sections.
@@ -55,7 +54,7 @@ export function galaxyArrival() {
     try {
       const type = performance.getEntriesByType("navigation")[0]?.type;
       const packet = consumeGalaxy(sessionStorage, document.referrer, location.href, type);
-      arrival = packet && !document.hidden && !isMotionPaused() &&
+      arrival = packet && !document.hidden &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches ? packet : null;
     } catch { arrival = null; }
   }

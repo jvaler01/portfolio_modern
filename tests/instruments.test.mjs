@@ -28,10 +28,11 @@ test('the compass distinguishes all four destinations without changing native na
   expect(new Set(await attributes('home', links, 'data-bearing')).size).toBe(4);
 });
 
-test('every scene ships its accessible native playback key hidden until initialized', async () => {
+test('no page ships a pause control; the scenes that replay keep a native replay button', async () => {
   for (const route of ['', 'home', 'about', 'experience', 'technologies']) {
-    const keys = await attributes(route, 'button.scene-control[hidden]', 'type');
-    expect(keys.length).toBeGreaterThan(0);
-    expect(keys.every(type => type === 'button')).toBe(true);
+    expect(await attributes(route, '[data-pause], [data-scene-pause]', 'type')).toEqual([]);
+  }
+  for (const route of ['about', 'experience', 'technologies']) {
+    expect(await attributes(route, 'button.scene-control[data-replay]', 'type')).toEqual(['button']);
   }
 });

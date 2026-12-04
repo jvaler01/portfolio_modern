@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test';
-import { createMotion, isMotionPaused } from '../src/scripts/motion';
+import { createMotion } from '../src/scripts/motion';
 
-test('motion freezes on pause, reduced motion, invisibility and page exit; resuming never catches up', () => {
+test('motion freezes on reduced motion, invisibility and page exit; a stored pause never freezes it; resuming never catches up', () => {
     const replaced = [];
     function install(name, value) {
         replaced.push([name, Object.getOwnPropertyDescriptor(globalThis, name)]);
         Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     }
     let visibility, next = 0;
-    const frames = new Map(), storage = new Map(), draws = [], sizes = [];
+    // A visitor who paused before the pause control was removed still carries this in the tab's session.
+    const frames = new Map(), storage = new Map([['portfolio.motion.paused', '1']]), draws = [], sizes = [];
     const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
     const media = Object.assign(new EventTarget(), { matches: false });
     const win = Object.assign(new EventTarget(), { devicePixelRatio: 3, matchMedia: () => media });
@@ -27,45 +28,30 @@ test('motion freezes on pause, reduced motion, invisibility and page exit; resum
             constructor(fn) { visibility = value => fn([{ isIntersecting: value }]); }
             observe() {} disconnect() {}
         });
-        const changes = [];
-        doc.addEventListener('portfolio:motionchange', e => changes.push(e.detail.paused));
-        const button = Object.assign(new EventTarget(), { hidden: true, dataset: {}, setAttribute() {} });
         const motion = createMotion({ getBoundingClientRect: () => ({width: 240, height: 160}) }, {
-            draw: (dt, reduced) => draws.push([dt, reduced]), resize: (...args) => sizes.push(args), pauseButton: button,
+            draw: (dt, reduced) => draws.push([dt, reduced]), resize: (...args) => sizes.push(args),
         });
         expect(draws[0]).toEqual([0, false]);
-        expect(isMotionPaused()).toBe(false);
-        expect(button.dataset.motionState).toBe('playing');
+        expect(frames.size).toBe(1);
+        expect('paused' in motion || 'setPaused' in motion).toBe(false);
         expect(sizes[0][0]).toBe(240);
         expect(sizes[0][2]).toBeLessThanOrEqual(1.6);
         trigger(100); trigger(165);
         expect(draws.at(-1)[0]).toBeGreaterThan(0);
-        button.dispatchEvent(new Event('click'));
-        expect(motion.paused).toBe(true); expect(frames.size).toBe(0);
-        expect(button.textContent).toBe('Reanudar');
-        expect(button.dataset.motionState).toBe('paused');
-        expect(isMotionPaused()).toBe(true);
-        motion.setPaused(false);
-        expect(changes).toEqual([true, false]);
-        trigger(15000); trigger(15050);
-        expect(draws.at(-1)[0]).toBeCloseTo(.05, 2);
         visibility(false); expect(frames.size).toBe(0);
         visibility(true); expect(frames.size).toBe(1);
+        trigger(15000); trigger(15050);
+        expect(draws.at(-1)[0]).toBeCloseTo(.05, 2);
         doc.visibilityState = 'hidden'; doc.dispatchEvent(new Event('visibilitychange'));
         expect(frames.size).toBe(0);
         doc.visibilityState = 'visible'; doc.dispatchEvent(new Event('visibilitychange'));
+        expect(frames.size).toBe(1);
         media.matches = true; media.dispatchEvent(new Event('change'));
         expect(draws.at(-1)).toEqual([0, true]); expect(frames.size).toBe(0);
-        expect(button.hidden).toBe(true);
         media.matches = false; media.dispatchEvent(new Event('change'));
         win.dispatchEvent(new Event('pagehide')); expect(frames.size).toBe(0);
         win.dispatchEvent(new Event('pageshow')); expect(frames.size).toBe(1);
-        sessionStorage.setItem = () => { throw new Error('Storage unavailable'); };
-        motion.setPaused(true);
-        expect(isMotionPaused()).toBe(true);
-        motion.setPaused(false);
         motion.dispose(); motion.render(); expect(frames.size).toBe(0);
-        expect(button.hidden).toBe(true);
     } finally {
         for (const [name, descriptor] of replaced.reverse()) {
             if (descriptor) Object.defineProperty(globalThis, name, descriptor);

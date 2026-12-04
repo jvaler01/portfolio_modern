@@ -1,4 +1,3 @@
-import { isMotionPaused } from "../motion.ts";
 import { bindNavigation, EXIT_MS } from "../entry/navigation.js";
 import { arrivalPoints, arrivalSource, bridge, COUNT, discardHandoff, isGalaxyCrossing, route, saveGalaxy, saveHandoff } from "./handoff.js";
 import { bindHistory } from "./history.js";
@@ -21,7 +20,7 @@ export function installTransit() {
   if (!ctx || !field) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement, path = route(location.href);
-  const still = () => isMotionPaused() || reduced.matches;
+  const still = () => reduced.matches;
   let frame = 0, deadline, draw, width, height, crossing = false, wrotePacket = false;
   // The page's one live galaxy, looked up lazily: the page script may register it after this module runs.
   const sky = () => document.querySelector("canvas[data-galaxy]");
@@ -224,7 +223,6 @@ export function installTransit() {
   });
   const stop = () => { if (still()) interrupt(); };
   reduced.addEventListener("change", stop);
-  document.addEventListener("portfolio:motionchange", stop);
   // Only the galaxy crossing keeps the browser's frame hold; every other navigation between the two pages is native.
   window.addEventListener("pageswap", event => {
     if (!crossing || root.dataset.transit !== "out") declineTransition(event.viewTransition);
